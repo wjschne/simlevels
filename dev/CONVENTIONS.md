@@ -1,0 +1,88 @@
+# simlevels Conventions
+
+The rules simlevels follows. Each has an ID (e.g., MOD-2) that commits, NEWS entries, and reviews can refer to. Where a rule is not given here, follow simstandard's `dev/CONVENTIONS.md` (documentation, tests, code, NEWS). [`ARCHITECTURE.md`](ARCHITECTURE.md) says how the package works.
+
+Rules marked *Prototype* were tested in the prototype. `ml_model()` and `sim_multilevel()` are built and follow the rules below.
+
+## Arguments
+
+**ARG-1: The first argument is the model, `m`**: syntax or an `ml_model`, as in simstandard. Functions that compare a fit with a model take `fit` first.
+
+**ARG-2: The same idea has the same name and default everywhere.**
+
+| Idea | Name | Default |
+|---|---|---|
+| Model | `m` | none |
+| Sizes, a list named by level | `n` | none |
+| Include random effects, slopes, and residuals | `errors` | `TRUE` |
+| Center lower-level predictors on their true cluster means | `center` | `FALSE` |
+| Smallest number of units in a cluster | `min_size` | `1` |
+| Number of data sets | `reps` | `1` |
+
+**ARG-3: No `seed` argument.** Users call `set.seed()`.
+
+## Models
+
+**MOD-1: Model text is lavaan syntax, and means the same thing**, except for `cor()` and MOD-5. Levels run from lowest to highest.
+
+**MOD-2: A variable belongs to the lowest level where it appears.** Its equations at higher levels describe its random intercept there. *Prototype.*
+
+**MOD-3: Every term needs a coefficient, a `rv()`, or a `cor()`.** `Y ~ X` is an error, because a simulation cannot guess the value. *Prototype.* So is `Y ~ s*X`, which lavaan reads as a label; the message suggests `rv("s")*X`.
+
+**MOD-4: Defaults are announced.** Omitted means are 0. Omitted variances are 1, except those of random intercepts and slopes, which are 0. One message lists the variances. *Prototype.*
+
+**MOD-5: Lower-level predictors are raw scores**, so a higher-level effect of the same variable is its *contextual* effect. In lavaan, it is the *between* effect. Anything that hands a model to lavaan must convert it, or stop and say why it cannot.
+
+**MOD-6: The order of equations never matters**, not even to the random numbers drawn. *Prototype.*
+
+**MOD-7: Problems are refused with the reason and a fix**: feedback loops (naming the loop), impossible covariance matrices, and slopes with no equation. *Prototype.*
+
+**MOD-8: Text is never silently misread.** lavaan's warnings are errors here, and `check_text()` refuses what lavaan misreads without a warning. For example, lavaan reads `500*1 - 4*C` as `-3*C`, and `1*X, Z` as `1*Z`. New cases go in `test-parse.R`.
+
+## Data
+
+**DATA-1: `sim_multilevel()` returns a tibble**, one row per lowest-level unit.
+
+**DATA-2: Columns are ordered** replication (only with more than one), IDs (highest level first), variables, sizes, then errors.
+
+**DATA-3: Generated names**
+
+| Column | Name |
+|---|---|
+| ID of a level but the lowest | the level's name, e.g., `class` |
+| Number of students in a class | `n_student` |
+| Residual of `x` at the level where it belongs | `e_x` (as in simstandard), if `x` has predictors or random effects at any level |
+| Random effect of `x` at the class level | `u_x_class` |
+| Random slope `s` | `s` |
+
+**DATA-4: IDs are unique within a data set** (each replication is one), so `(1 | class)` is right without `school:class`.
+
+**DATA-5: Changed sizes are announced**: rounding, and raising to `min_size`, with the mean before and after. *Prototype.*
+
+## Describing a model
+
+**DESC-0: The vignette and help pages agree** (simstandard DOC-6). A change to arguments or output updates `vignettes/simlevels.qmd` in the same commit. The vignette uses MathML, because quarto's vignette engine leaves out MathJax. Look at the version that `R CMD build` makes: `quarto render` gives a different page, and `R CMD check` does not notice raw LaTeX.
+
+**DESC-1: Descriptions come from one expansion.** Formulas, population values, and combined equations all use `expand_outcome()`, so that they cannot disagree. Terms are named as lme4 names them.
+
+**DESC-2: Formulas have every lower-order term** of an interaction or power, even those that are 0 in the model. Their population values are listed as 0.
+
+**DESC-3: LaTeX notation:** subscripts *i*, *j*, *k*... from the lowest level; random intercepts *b*, random effects *u*, residuals *e*, and true cluster means *mu*, with the variable's name as a superscript. Combined equations with more than five terms have the random effects and residual on a second line.
+
+## Working with other packages
+
+**PKG-1: ggdiagram, apa7, and lme4 are in Suggests.** Simulating must not need them.
+
+**PKG-2: Functions return numbers, not formatted text.** apa7 does the formatting and ggdiagram the drawing.
+
+**PKG-3: What a diagram or table needs that the other package lacks is added there**, not worked around here.
+
+## Tests
+
+**TEST-1: Two kinds of evidence for every feature:** scores equal the hand-written equations exactly, and a mixed model recovers the parameters over many data sets.
+
+**TEST-2: Recovery checks are not run on CRAN.**
+
+---
+
+*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneider, CEHD, Temple University.*

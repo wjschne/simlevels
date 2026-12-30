@@ -1,0 +1,16 @@
+^cran-comments\.md$
+^docs$
+^_pkgdown\.yml$
+^LICENSE\.md$
+^.*\.Rproj$
+^\.Rproj\.user$
+^pkgdown$
+^\.github$
+^dev$
+^CLAUDE\.md$
+^\.claude$
+^air\.toml$
+^\.git-blame-ignore-revs$
+^vignettes/\.quarto$
+^vignettes/.*_files$
+^vignettes/.*\.html$

@@ -1,0 +1,29 @@
+Package: simlevels
+Title: Simulate Multilevel Data from Path Models
+Version: 0.0.0.9000
+Authors@R: 
+    person("W. Joel", "Schneider", , "w.joel.schneider@gmail.com", role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0002-8393-5316"))
+Description: Simulates multilevel data from a path model written as
+    equations in 'lavaan' syntax. Models can have any number of nested
+    levels, predictors with equations of their own, random slopes,
+    interactions within and across levels, and polynomials.
+License: CC0
+Depends: 
+    R (>= 4.1.0)
+Imports:
+    lavaan (>= 0.7-4),
+    tibble
+Suggests: 
+    ggplot2,
+    knitr,
+    lme4,
+    quarto,
+    testthat (>= 3.0.0)
+VignetteBuilder: 
+    quarto
+Config/testthat/edition: 3
+Encoding: UTF-8
+Language: en-US
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.2

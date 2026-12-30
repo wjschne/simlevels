@@ -1,0 +1,349 @@
+---
+title: "Getting Started with simlevels"
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+format:
+  html:
+    toc: true
+    html-math-method: mathml
+vignette: >
+  %\VignetteIndexEntry{Getting Started with simlevels}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: setup
+#| include: false
+has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
+has_lme4 <- requireNamespace("lme4", quietly = TRUE)
+set.seed(2026)
+```
+
+The simlevels package simulates multilevel data, such as students in classes in schools. You write a model as a set of equations, say how many units there are at each level, and get a data set in which the equations are true.
+
+- *Students* can see what each part of a multilevel model does to data.
+- *Methodologists* can simulate many data sets from a model with any number of nested levels.
+
+```{=html}
+<style>math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; font-size: 1.1em; }</style>
+```
+
+```{r}
+#| label: library
+library(simlevels)
+```
+
+# A first model
+
+Suppose that students' vocabulary predicts their reading scores, and that students are in classes whose teachers differ in conscientiousness. Teachers matter in two ways:
+
+- Classes with more conscientious teachers have higher reading scores.
+- In those classes, reading depends less on vocabulary.
+
+Each level of the model has its own block of equations, starting with the lowest level:
+
+```{r}
+#| label: reading-model
+m <- ml_model('
+level: student
+  Reading ~ rv("s_vocab")*Vocab
+  Reading ~~ 2500*Reading
+  Vocab   ~~ 1*Vocab
+level: class
+  Reading ~ 500*1 + 20*Consc
+  s_vocab ~ 30*1 + -4*Consc
+  Consc   ~~ 1*Consc
+  Reading ~~ 625*Reading
+  s_vocab ~~ 100*s_vocab
+  Reading ~~ cor(-.4)*s_vocab
+')
+```
+
+The message lists every variance that you did not specify, along with the value it was given. Here, average vocabulary does not differ from class to class.
+
+The equations use the syntax of the [lavaan](https://lavaan.ugent.be/) package:
+
+| Syntax | Meaning |
+|:--|:--|
+| `Reading ~ 20*Consc` | The effect of `Consc` on `Reading` is 20 |
+| `Reading ~ 500*1` | The intercept of `Reading` is 500 |
+| `Reading ~ rv("s_vocab")*Vocab` | The effect of `Vocab` is a random slope named `s_vocab` |
+| `Reading ~~ 625*Reading` | The residual variance of `Reading` at this level is 625 |
+| `Reading ~~ 5*Vocab` | The residual covariance is 5 |
+| `Reading ~~ cor(-.4)*s_vocab` | The residual correlation is −.4 (not in lavaan) |
+| `X:Z` | The product of `X` and `Z` |
+| `X:X` | `X` squared |
+
+: Model syntax {#tbl-syntax}
+
+A random slope is an outcome like any other. In this model, `s_vocab` has its own equation at the class level: its mean is 30, and it falls by 4 points for each unit of `Consc`. An effect on a slope is a *cross-level interaction*.
+
+A variable *belongs* to the lowest level where it appears. `Reading` is a student-level variable, so its equation at the class level is about the class's intercept.
+
+To see the whole model in mathematical notation, use `get_equations()`:
+
+```{r}
+#| label: reading-equations
+get_equations(m)
+```
+
+# Simulate data
+
+The `n` argument has one entry for each level. For the highest level, it is the number of units. For lower levels, it is the number of units in each cluster.
+
+```{r}
+#| label: reading-data
+d <- sim_multilevel(m, n = list(class = 100, student = 25))
+d
+```
+
+There is one row for each student. After the class ID and the variables are
+
+- `n_student`, the number of students in the class
+- `s_vocab`, the class's true slope
+- `u_Reading_class` and `u_s_vocab_class`, the class's random effects
+- `e_Reading`, the student's residual
+
+With real data, we never see the last four of these columns. With simulated data, we can check that each score is exactly what the equations say it is:
+
+```{r}
+#| label: reading-check
+rebuilt <- with(
+  d,
+  500 + 20 * Consc + u_Reading_class + s_vocab * Vocab + e_Reading
+)
+all.equal(d$Reading, rebuilt)
+```
+
+If you do not need the random effects and residuals, use `errors = FALSE`.
+
+In @fig-slopes, each gray line is the true regression line of one class. The lines differ in height because the intercepts vary, and in steepness because the slopes vary.
+
+```{r}
+#| label: fig-slopes
+#| eval: !expr has_ggplot2
+#| fig-cap: "The True Regression Lines of 100 Classes, With the Line for a Class With an Average Teacher in Red"
+#| fig-alt: "Scatterplot of reading by vocabulary for 2,500 students. One hundred gray lines, one for each class, mostly slope upward, with different heights and steepness. A thick red line, for a class with an average teacher, runs through the middle."
+#| fig-width: 7
+#| fig-height: 5
+library(ggplot2)
+classes <- d[!duplicated(d$class), ]
+classes$intercept <- 500 + 20 * classes$Consc + classes$u_Reading_class
+
+ggplot(d, aes(Vocab, Reading)) +
+  geom_point(size = 0.4, alpha = 0.25) +
+  geom_abline(
+    data = classes,
+    aes(intercept = intercept, slope = s_vocab),
+    color = "gray50",
+    alpha = 0.5
+  ) +
+  geom_abline(
+    intercept = 500,
+    slope = 30,
+    color = "#a41e35",
+    linewidth = 1.5
+  ) +
+  labs(x = "Vocabulary", y = "Reading") +
+  theme_minimal(base_size = 14)
+```
+
+# Fit the model
+
+`get_formula()` writes the formula that the [lme4](https://github.com/lme4/lme4) package needs, and `get_parameters()` gets the population values that the fitted model is trying to estimate:
+
+```{r}
+#| label: reading-formula
+f <- get_formula(m, "Reading")
+f
+p <- get_parameters(m, "Reading")
+p
+```
+
+The formula has the interaction of `Vocab` and `Consc` because `Consc` predicts the slope of `Vocab`. To see why, substitute the equation of the slope into the equation of `Reading`:
+
+```{r}
+#| label: reading-combined
+get_equations(m, combined = TRUE)
+```
+
+Now we can compare the estimates with the truth:
+
+```{r}
+#| label: reading-fit
+#| eval: !expr has_lme4
+fit <- lme4::lmer(f, data = d)
+data.frame(
+  population = p$value[p$type == "fixed"],
+  estimate = round(lme4::fixef(fit), 2)
+)
+```
+
+The estimates are near the population values, but not equal to them, because this is only one sample of 100 classes.
+
+# Cluster sizes that vary
+
+Real classes are not all the same size. The size of the clusters can be
+
+- a number, if they are all the same size: `student = 25`
+- a vector with one size for each cluster: `student = c(18, 25, 31)`
+- a function that is given the number of clusters and returns a size for each
+
+A function lets the sizes come from any distribution. Here, class sizes have a Poisson distribution with a mean of 12:
+
+```{r}
+#| label: sizes
+d <- sim_multilevel(m, n = list(class = 200, student = \(k) rpois(k, 12)))
+summary(d$n_student[!duplicated(d$class)])
+```
+
+Every cluster has at least `min_size` units, which is 1 unless you change it. If a size is rounded or raised to the minimum, a message says so. Raising sizes makes the mean size larger than the one you asked for:
+
+```{r}
+#| label: min-size
+d <- sim_multilevel(
+  m,
+  n = list(class = 200, student = \(k) rpois(k, 12)),
+  min_size = 10
+)
+```
+
+# Predictors with their own equations
+
+Predictors can have equations too, which makes the model a multilevel path analysis. In this model, the resources for each class affect its teacher, the teacher affects vocabulary, and vocabulary affects reading. The size of the class, `n_student`, is a predictor as well.
+
+```{r}
+#| label: path-model
+m_path <- ml_model('
+level: student
+  Vocab   ~ rv("s_ses")*SES
+  Reading ~ 5*SES + rv("s_vocab")*Vocab
+  Reading ~~ 2500*Reading
+level: class
+  Consc   ~ 0.5*Resources
+  Vocab   ~ 0.3*Consc
+  s_ses   ~ 0.4*1
+  s_vocab ~ 30*1 + -4*Consc
+  Reading ~ 500*1 + 20*Consc + -1*n_student
+  Reading ~~ 625*Reading
+')
+sim_multilevel(
+  m_path,
+  n = list(class = 50, student = \(k) rpois(k, 20)),
+  errors = FALSE
+)
+```
+
+You do not need to simulate the predictors first, or to put the equations in any order. simlevels works out what depends on what. A model in which a variable affects itself, directly or through other variables, is an error.
+
+Because the model has several outcomes, each has its own formula:
+
+```{r}
+#| label: path-formulas
+get_formula(m_path, "Vocab")
+get_formula(m_path, "Reading")
+```
+
+# Three levels and a curve
+
+A model can have as many levels as you need. Here, students are in classes, and classes are in schools. Practice improves skill, but less and less: the effect of `Practice:Practice`, or practice squared, is negative. The effect of practice differs across both classes and schools.
+
+```{r}
+#| label: three-levels
+m3 <- ml_model('
+level: student
+  Skill    ~ rv("s_prac")*Practice + -2*Practice:Practice
+  Skill    ~~ 25*Skill
+  Practice ~~ 1*Practice
+level: class
+  Skill    ~ 3*Consc
+  s_prac   ~ 1.5*Consc
+  Consc    ~~ 1*Consc
+  Skill    ~~ 9*Skill
+  s_prac   ~~ 1*s_prac
+level: school
+  Skill     ~ 50*1 + 4*Resources
+  s_prac    ~ 5*1 + 1*Resources
+  Consc     ~ 0.5*Resources
+  Resources ~~ 1*Resources
+  Skill     ~~ 4*Skill
+  s_prac    ~~ 0.5*s_prac
+')
+sim_multilevel(
+  m3,
+  n = list(
+    school = 40,
+    class = \(k) rpois(k, 6),
+    student = \(k) sample(15:30, k, replace = TRUE)
+  ),
+  errors = FALSE
+)
+get_formula(m3, "Skill")
+```
+
+# Many data sets
+
+For a simulation study, use `reps`. All the data sets are in one tibble, and the `rep` column tells them apart. IDs start over in each data set, so fit the model to one `rep` at a time.
+
+How well are the effects in the first model estimated with only 30 classes of 10 students? One hundred data sets are enough to show how to find out. A real study would need more.
+
+```{r}
+#| label: replications
+#| eval: !expr has_lme4
+many <- sim_multilevel(
+  m,
+  n = list(class = 30, student = 10),
+  reps = 100,
+  errors = FALSE
+)
+estimates <- sapply(split(many, many$rep), function(x) {
+  fit <- suppressMessages(lme4::lmer(f, data = x))
+  lme4::fixef(fit)
+})
+data.frame(
+  population = p$value[p$type == "fixed"],
+  mean = round(rowMeans(estimates), 2),
+  sd = round(apply(estimates, 1, sd), 2)
+)
+```
+
+The *SD* of the estimates shows how much they vary from sample to sample.
+
+With data sets this small, lme4 sometimes warns that a model did not converge. In a real study, count these warnings and report them, because they are part of how well a design works.
+
+For large studies, `errors = FALSE` saves memory. If the data sets still do not fit in memory, simulate them in batches.
+
+# Student-level predictors at the class level
+
+A student-level variable can also be a predictor at the class level. There, it is the *true mean* of the class: the mean that the class would have if it had infinitely many students.
+
+```{r}
+#| label: contextual
+m_context <- ml_model('
+level: student
+  Reading ~ 2*Vocab
+  Reading ~~ 1*Reading
+  Vocab   ~~ 1*Vocab
+level: class
+  Reading ~ 3*Vocab
+  Reading ~~ 1*Reading
+  Vocab   ~~ 1*Vocab
+')
+get_formula(m_context, "Reading")
+```
+
+What the 3 means depends on the `center` argument:
+
+- **Raw scores** (`center = FALSE`, the default). The 3 is a *contextual* effect. If two students have the same vocabulary, but the mean of one's class is 1 point higher, that student's expected reading score is 3 points higher.
+- **Centered scores** (`center = TRUE`). Vocabulary at the student level is the difference from the class's true mean, and the 3 is the *between-class* effect. If the mean of one class is 1 point higher than another's, its expected mean reading score is 3 points higher.
+
+With raw scores, the between-class effect is the sum of the two effects: 2 + 3 = 5.
+
+A real study has only the *observed* class means, so that is what the formula uses. In small classes, observed means are imprecise, and the estimate of the contextual effect is biased. Simulating data is a good way to see how large the bias is for a given design.
+
+---
+
+*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by [name/title], CEHD, Temple University.*

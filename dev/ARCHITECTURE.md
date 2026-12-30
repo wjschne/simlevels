@@ -1,0 +1,81 @@
+# simlevels architecture
+
+How model text becomes data. Built so far: `parse.R`, `model.R`, `sizes.R`, `simulate.R`, `describe.R`, and `equations.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
+
+## The shape of it
+
+```
+model text
+   │  cor() replaced; lavaan::lavParseModelString()
+   ▼
+ml_model(m)        levels, equations, covariances: checked once
+   │
+   ├─ sim_multilevel(m, n)   ──► tibble ──► lme4, lavaan
+   ├─ get_parameters(m)      ──► tibble ──► apa7
+   ├─ get_equations(m)       ──► LaTeX
+   ├─ get_formula(m, "Y")    ──► lme4 formula
+   └─ (the model itself)     ──► ggdiagram
+```
+
+## One rule for every level
+
+Everything with an equation is a **quantity**: a variable, or a random slope. The value of quantity *q* for a unit at level *l* is
+
+> *q* one level up, for the unit's parent + *q*'s equation at level *l* + *q*'s residual at level *l*
+
+At the top level, the first part is 0. In an equation, a coefficient is a number or a random slope, and a random slope is a quantity one level up. This one rule gives:
+
+| Feature | Why it needs nothing extra |
+|---|---|
+| Random intercepts | The part of *q* from one level up |
+| Random slopes | A coefficient that is a quantity |
+| Cross-level interactions | A predictor of a slope: `s ~ -4*C` |
+| Three-way cross-level interactions | A slope's predictor with its own random slope |
+| Polynomials and interactions | Products of quantities at the same level: `X:X`, `A:B` |
+| More levels | The rule is applied again |
+
+**Order of computation.** A quantity is computed when first needed and then stored. This handles exogenous before endogenous and higher levels before lower without sorting equations. Needing a quantity while computing it is a feedback loop.
+
+**Evidence.** The tests rebuild every variable from the returned random effects and residuals, for models with one to four levels. `dev/checks/recovery.R` simulates two models and fits them with `lmer()`, using `get_formula()` and comparing with `get_parameters()`: a two-level path model with very uneven classes (17 parameters) and a three-level model with a quadratic (14 parameters). Over 150 data sets each, no mean estimate was more than 1.7 standard errors from its population value (2026-12-30).
+
+## The model object
+
+An `ml_model` holds what the text said, so every later step reads the same tables:
+
+- `levels`: names, lowest first
+- `terms`: one row per term: level, outcome, value or slope, and the variables multiplied
+- `cov`: one residual covariance matrix per level
+- `variables`: each variable, random slope, and size used, with the level where it belongs
+- `assumed`: the variances that were not specified
+- `dist` (not built): one row per variable, when distributions other than the normal are added
+- `text`: the original syntax
+
+## Sizes
+
+Sizes are made from the top down. A function in `n` receives the number of parent units and returns one size for each. The sizes are stored as a variable of the parent level (`n_student`), so they can be predictors now and have equations later.
+
+## Hard parts
+
+**True cluster means.** When `V` predicts something at the class level, the value used is its expected class mean, not the sample's. That is simple for linear equations. When `V` depends on `X:X` or `A:B`, it also needs variances and covariances within the class. The same is true of random slopes that vary below the level of the mean, and the mean of a cluster size is not known at all. Until that is worked out, it is an error.
+
+**Raw scores and lavaan (MOD-5).** The conversion from contextual to between effects is a sum when slopes are fixed. With random slopes it is not that simple, so exporting those models may have to be refused.
+
+**lavaan's parser.** Its table has the `rv` column only in recent versions; checked with 0.7-4. It does not read `I(X^2)` or `cor()`, and it misreads some text (MOD-8). One file should be the only one that touches it.
+
+**Reproducibility.** Residuals are drawn before anything is computed, in a fixed order, so that reordering equations gives the same data (MOD-6).
+
+## Files
+
+| File | What it does |
+|---|---|
+| `parse.R` | Text to tables. The only file that calls lavaan |
+| `model.R` | `ml_model()`, checks (including `check_loops()`, which follows quantities in the order the simulation will), print method |
+| `sizes.R` | `n` to nested IDs |
+| `simulate.R` | `sim_multilevel()` and the rule above |
+| `describe.R` | `get_formula()` and `get_parameters()`. `expand_outcome()` substitutes the equations of slopes into those of an outcome |
+| `equations.R` | `get_equations()`: notation and LaTeX. Combined equations use `expand_outcome()` too |
+| `apa7.R`, `ggdiagram.R` | Methods registered only if the package is installed |
+
+---
+
+*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneier, CEHD, Temple University.*

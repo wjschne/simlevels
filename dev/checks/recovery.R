@@ -1,0 +1,51 @@
+# Do mixed models recover the parameters that data were simulated from?
+# Not run by the tests (TEST-2). Usage, from the package folder:
+#   Rscript dev/checks/recovery.R <two|three> <data sets> <seed> [file to save estimates]
+# Then compare the means of the estimates with the population values.
+args <- commandArgs(TRUE)
+suppressMessages({
+  pkgload::load_all(quiet = TRUE)
+  library(lme4)
+})
+source("tests/testthat/helper-models.R")
+control <- lmerControl(calc.derivs = FALSE)
+# Estimates in the order of get_parameters()
+estimates <- function(outcome, d) {
+  fit <- lmer(get_formula(m, outcome), d, control = control)
+  v <- as.data.frame(VarCorr(fit))
+  p <- get_parameters(m, outcome)
+  key <- \(group, a, b) paste(group, ifelse(is.na(a), "", a), ifelse(is.na(b), "", b))
+  is_fixed <- p$type == "fixed"
+  out <- c(
+    fixef(fit)[p$term[is_fixed]],
+    v$vcov[match(key(p$group, p$term, p$term2)[!is_fixed], key(v$grp, v$var1, v$var2))]
+  )
+  stats::setNames(out, paste(outcome, ifelse(is_fixed, p$term, key(p$group, p$term, p$term2))))
+}
+designs <- list(
+  # Random class sizes that are very uneven, and class size as a predictor
+  two = list(
+    m = paste0(example_models$path, "
+  s_vocab ~~ 100*s_vocab
+  Reading ~~ cor(-.4)*s_vocab
+  Vocab ~~ .2*Vocab
+  s_ses ~~ .04*s_ses"),
+    n = list(class = 300, student = \(k) 2 + stats::rnbinom(k, 4, mu = 18)),
+    outcomes = c("Reading", "Vocab")
+  ),
+  three = list(
+    m = example_models$three_levels,
+    n = list(school = 100, class = \(k) stats::rpois(k, 6), student = \(k) sample(5:20, k, TRUE)),
+    outcomes = "Skill"
+  )
+)
+design <- designs[[args[1]]]
+set.seed(as.integer(args[3]))
+m <- suppressMessages(ml_model(design$m))
+true <- unlist(lapply(design$outcomes, \(o) get_parameters(m, o)$value))
+d <- suppressMessages(sim_multilevel(m, design$n, reps = as.integer(args[2]), errors = FALSE))
+fit_all <- \(d) suppressWarnings(suppressMessages(unlist(lapply(design$outcomes, estimates, d = d))))
+x <- do.call(rbind, lapply(split(d, d$rep), fit_all))
+if (length(args) > 3) saveRDS(list(x = x, true = true), args[4])
+se <- apply(x, 2, sd) / sqrt(nrow(x))
+print(round(cbind(true = true, mean = colMeans(x), z = (colMeans(x) - true) / se), 3))

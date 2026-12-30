@@ -1,0 +1,347 @@
+# Read and check a model ----
+
+#' Read a multilevel path model
+#'
+#' Reads a multilevel path model in lavaan syntax and checks that data can be
+#' simulated from it.
+#'
+#' @details
+#' **Levels.** The model has a block of equations for each level, from lowest
+#' to highest. Each starts with the name of its level (e.g., `level: student`).
+#'
+#' **Equations.** Every term needs a value.
+#'
+#' | Syntax | Meaning |
+#' |---|---|
+#' | `Y ~ 10*1` | Mean or intercept |
+#' | `Y ~ 0.5*X` | Effect of `X` |
+#' | `Y ~ 0.5*X:Z` | Interaction |
+#' | `Y ~ 0.5*X:X` | Quadratic effect (`X:X:X` for a cubic effect) |
+#' | `Y ~ rv("s")*X` | Random slope named `s`, with its own equation at a higher level |
+#' | `Y ~~ 2*Y` | Variance, or residual variance if `Y` has predictors |
+#' | `Y ~~ 0.3*X` | Covariance (of residuals) |
+#' | `Y ~~ cor(.3)*X` | Correlation (of residuals). This is not lavaan syntax. |
+#'
+#' To subtract, add a negative value: `Y ~ 10*1 + -4*X`.
+#'
+#' **Where variables belong.** A variable belongs to the lowest level where it
+#' appears. Its equations at higher levels describe its random intercept. For
+#' example, if `Y` is in the equations of students, then `Y ~ 20*C` at the
+#' class level is the effect of `C` on the class intercepts of `Y`.
+#'
+#' **Cross-level interactions** are effects on a random slope. For example, in
+#' `s ~ 30*1 + -4*C`, the mean slope is 30, and it is 4 lower for each point of
+#' `C`.
+#'
+#' **Cluster sizes** can be predictors. The number of students in a class is
+#' `n_student`, which belongs to the class level.
+#'
+#' **Defaults.** Means are 0. Variances are 1, except those of random
+#' intercepts and slopes, which are 0. A message lists variances that were not
+#' specified.
+#'
+#' @param m model syntax as a single string, or an `ml_model`, which is
+#'   returned as is
+#'
+#' @returns An object of class `ml_model`: a list with
+#' * `levels`: names of the levels, lowest first
+#' * `variables`: a tibble of the variables and random slopes, and the level
+#'   where each belongs
+#' * `terms`: a tibble with one row for each term of the equations
+#' * `cov`: a list of the covariance matrix of the residuals at each level
+#' * `assumed`: a tibble of the variances that were not specified
+#' * `text`: the model syntax
+#' @export
+#'
+#' @examples
+#' ml_model('
+#'   level: student
+#'     Reading ~ rv("s_vocab")*Vocab
+#'     Reading ~~ 2500*Reading
+#'     Vocab ~~ 1*Vocab
+#'   level: class
+#'     Reading ~ 500*1 + 20*Consc
+#'     s_vocab ~ 30*1 + -4*Consc
+#'     Consc ~~ 1*Consc
+#'     Reading ~~ 625*Reading + cor(-.4)*s_vocab
+#'     s_vocab ~~ 100*s_vocab
+#' ')
+ml_model <- function(m) {
+  if (inherits(m, "ml_model")) return(m)
+  if (!is.character(m) || length(m) != 1 || is.na(m) || !nzchar(trimws(m))) {
+    stop_model("`m` must be model syntax in a single string.")
+  }
+  parsed <- parse_model(m)
+  levels <- parsed$levels
+  terms <- parsed$terms
+  variables <- find_variables(terms, levels)
+  covs <- lapply(seq_along(levels), \(l) residual_cov(l, terms, variables, levels))
+  names(covs) <- levels
+  assumed <- do.call(rbind, lapply(covs, attr, "assumed"))
+  covs <- lapply(covs, \(s) structure(s, assumed = NULL))
+  check_loops(terms, variables, levels)
+
+  paths <- terms[terms$type == "path", c("level", "lhs", "value", "slope", "vars")]
+  paths$level <- levels[paths$level]
+  names(paths)[2] <- "outcome"
+  variables$level <- levels[variables$level]
+  out <- structure(
+    list(
+      levels = levels,
+      variables = tibble::as_tibble(variables),
+      terms = tibble::as_tibble(paths),
+      cov = covs,
+      assumed = tibble::as_tibble(assumed),
+      text = m
+    ),
+    class = "ml_model"
+  )
+  if (nrow(assumed)) {
+    message("Variances not specified, so assumed:\n", paste0("  ", format_assumed(assumed), collapse = "\n"))
+  }
+  out
+}
+
+format_assumed <- function(assumed) {
+  # One line for each level and value, lowest level first
+  line <- paste0(assumed$value, " at the ", assumed$level, " level: ")
+  vapply(unique(line), \(x) paste0(x, paste(assumed$name[line == x], collapse = ", ")), "", USE.NAMES = FALSE)
+}
+
+# Variables and random slopes ----
+
+# One row per variable and random slope: name, level (number), and type
+find_variables <- function(terms, levels) {
+  slopes <- unique(terms$slope[nzchar(terms$slope)])
+  used <- data.frame(
+    name = c(terms$lhs, unlist(terms$vars)),
+    level = c(terms$level, rep(terms$level, lengths(terms$vars)))
+  )
+  sizes <- if (length(levels) > 1) paste0("n_", levels[-length(levels)])
+  check_sizes(terms, used, sizes, levels)
+
+  names <- setdiff(unique(used$name), c(slopes, sizes))
+  if (!length(names)) stop_model("The model has no variables.")
+  variables <- data.frame(
+    name = names,
+    level = vapply(names, \(v) min(used$level[used$name == v]), 1L, USE.NAMES = FALSE),
+    type = rep("variable", length(names))
+  )
+  if (!any(variables$level == 1)) {
+    stop_model("The lowest level, ", levels[1], ", has no variables.")
+  }
+  clash <- intersect(c(names, slopes), c(levels, "rep"))
+  if (length(clash)) {
+    stop_model("`", clash[1], "` is a variable, but it is also the name of an ID column.")
+  }
+
+  slope_level <- vapply(slopes, function(s) {
+    from <- unique(terms$level[terms$slope == s])
+    if (length(from) > 1) {
+      stop_model("The random slope `", s, "` is used at more than one level. Use a different name for each.")
+    }
+    if (from == length(levels)) {
+      stop_model("The random slope `", s, "` is at the highest level, ", levels[from],
+                 ", so it has nothing to vary across.")
+    }
+    low <- used$name == s & used$level <= from
+    if (any(low)) {
+      stop_model("The random slope `", s, "` is used at the ", levels[from],
+                 " level, so its own equation belongs at a higher level, such as ", levels[from + 1], ".")
+    }
+    if (!any(used$name == s)) {
+      stop_model("The random slope `", s, "` has no equation at a higher level. Add one, such as `",
+                 s, " ~ 0.5*1` at the ", levels[from + 1], " level.")
+    }
+    from + 1L
+  }, 1L, USE.NAMES = FALSE)
+  if (length(slopes)) {
+    variables <- rbind(variables, data.frame(name = slopes, level = slope_level, type = "slope"))
+  }
+  # Sizes that are used as predictors
+  for (s in intersect(sizes, used$name)) {
+    variables <- rbind(variables, data.frame(name = s, level = match(s, sizes) + 1L, type = "size"))
+  }
+  variables
+}
+
+# Sizes are predictors only, at the level of the clusters that have the size
+check_sizes <- function(terms, used, sizes, levels) {
+  own <- intersect(sizes, c(terms$lhs, unlist(terms$vars[terms$type == "cov"])))
+  if (length(own)) {
+    stop_model("`", own[1], "` is a cluster size, which can be a predictor but cannot have its own equation or variance.")
+  }
+  for (s in intersect(sizes, used$name)) {
+    at <- match(s, sizes) + 1L
+    wrong <- setdiff(used$level[used$name == s], at)
+    if (length(wrong)) {
+      stop_model("`", s, "` belongs to the ", levels[at], " level, so it cannot be used at the ",
+                 levels[wrong[1]], " level.")
+    }
+  }
+}
+
+# Residual covariances ----
+
+# Everything with a value at level `l` has a row and column. Names are sorted
+# so that the order of the equations does not matter (MOD-6).
+residual_cov <- function(l, terms, variables, levels) {
+  here <- variables[variables$level <= l & variables$type != "size", ]
+  here <- here[order(here$name, method = "radix"), ]
+  v <- here$name
+  # Random intercepts and slopes vary only if the model says so (MOD-4)
+  default <- as.numeric(here$level == l & here$type == "variable")
+  s <- diag(default, length(v))
+  dimnames(s) <- list(v, v)
+
+  given <- terms[terms$type == "cov" & terms$level == l, ]
+  given$rhs <- vapply(given$vars, `[`, "", 1)
+  same <- given$lhs == given$rhs
+  own <- given[same, ]
+  if (any(own$cor)) {
+    stop_model("cor() needs two different variables: `", own$lhs[own$cor][1], " ~~ ", own$lhs[own$cor][1], "`.")
+  }
+  if (any(own$value < 0)) {
+    stop_model("The variance of `", own$lhs[own$value < 0][1], "` at the ", levels[l], " level is negative.")
+  }
+  s[cbind(own$lhs, own$lhs)] <- own$value
+
+  pairs <- given[!same, ]
+  for (i in seq_len(nrow(pairs))) {
+    a <- pairs$lhs[i]
+    b <- pairs$rhs[i]
+    sds <- sqrt(s[a, a] * s[b, b])
+    if (sds == 0 && pairs$value[i] != 0) {
+      none <- c(a, b)[c(s[a, a], s[b, b]) == 0][1]
+      stop_model("`", a, " ~~ ", b, "` at the ", levels[l], " level needs `", none,
+                 "` to vary there. Add its variance: `", none, " ~~ 1*", none, "`.")
+    }
+    s[a, b] <- s[b, a] <- pairs$value[i] * if (pairs$cor[i]) sds else 1
+    if (abs(s[a, b]) > sds * (1 + 1e-8)) {
+      stop_model("The covariance `", a, " ~~ ", b, "` at the ", levels[l],
+                 " level implies a correlation of ", format(s[a, b] / sds, digits = 3), ".")
+    }
+  }
+  scale <- sqrt(ifelse(diag(s) > 0, diag(s), 1))
+  if (length(v) && min(eigen(s / outer(scale, scale), TRUE, TRUE)$values) < -1e-8) {
+    stop_model("The correlations at the ", levels[l], " level are not possible together ",
+               "(the matrix is not positive semidefinite).")
+  }
+  unset <- !v %in% own$lhs
+  attr(s, "assumed") <- data.frame(level = rep(levels[l], sum(unset)), name = v[unset], value = default[unset])
+  s
+}
+
+# Feedback loops and cluster means ----
+
+# Follows each quantity to what it is computed from, as the simulation will.
+# A quantity is the value of a variable or slope at a level, or the true mean
+# at a level of a variable that belongs to a lower level.
+check_loops <- function(terms, variables, levels) {
+  top <- length(levels)
+  home <- stats::setNames(variables$level, variables$name)
+  is_size <- stats::setNames(variables$type == "size", variables$name)
+  paths <- terms[terms$type == "path", ]
+  done <- character()
+
+  visit <- function(name, l, kind, trail) {
+    if (l > top || is_size[[name]]) return(invisible())
+    key <- paste(kind, l, name)
+    if (key %in% names(trail)) {
+      loop <- c(trail[match(key, names(trail)):length(trail)], name)
+      loop <- loop[c(TRUE, loop[-1] != loop[-length(loop)])]
+      stop_model("The model has a feedback loop, so no variable can be simulated first: ",
+                 paste(rev(loop), collapse = " -> "), ".")
+    }
+    if (key %in% done) return(invisible())
+    trail[[key]] <- name
+    if (kind == "value") {
+      visit(name, l + 1L, "value", trail)
+      for (i in which(paths$lhs == name & paths$level == l)) {
+        if (nzchar(paths$slope[i])) visit(paths$slope[i], l + 1L, "value", trail)
+        for (x in unique(paths$vars[[i]])) {
+          visit(x, l, if (home[[x]] < l) "mean" else "value", trail)
+        }
+      }
+    } else {
+      visit(name, l, "value", trail)
+      for (i in which(paths$lhs == name & paths$level < l)) {
+        x <- paths$vars[[i]]
+        slope <- paths$slope[i]
+        if (length(x) > 1 || any(is_size[x]) || (nzchar(slope) && home[[slope]] < l)) {
+          stop_mean(name, levels[l], list(vars = x, slope = slope), is_size)
+        }
+        if (nzchar(slope)) visit(slope, l, "value", trail)
+        for (v in x) visit(v, l, "mean", trail)
+      }
+    }
+    done <<- c(done, key)
+    invisible()
+  }
+  for (i in seq_len(nrow(variables))) {
+    visit(variables$name[i], variables$level[i], "value", character())
+  }
+}
+
+stop_mean <- function(name, level, term, is_size) {
+  x <- term$vars
+  stop_model(
+    "The model needs the true ", level, " mean of `", name, "`, which is a predictor there. ",
+    "That is not supported yet when `", name, "` depends on ",
+    if (length(x) > 1) paste0("the product `", paste(x, collapse = ":"), "`")
+    else if (is_size[[x]]) paste0("the cluster size `", x, "`")
+    else paste0("the random slope `", term$slope, "`, which varies below that level"), "."
+  )
+}
+
+# Printing ----
+
+#' @export
+print.ml_model <- function(x, ...) {
+  cat("<ml_model> ", length(x$levels), if (length(x$levels) == 1) " level: " else " levels: ",
+      paste(x$levels, collapse = " < "), "\n", sep = "")
+  for (l in x$levels) {
+    cat("\n", l, "\n", sep = "")
+    here <- x$variables[x$variables$level == l, ]
+    for (type in c("variable", "slope", "size")) {
+      label <- c(variable = "Variables", slope = "Random slopes", size = "Cluster sizes")[[type]]
+      if (any(here$type == type)) {
+        cat("  ", label, ": ", paste(here$name[here$type == type], collapse = ", "), "\n", sep = "")
+      }
+    }
+    eq <- x$terms[x$terms$level == l, ]
+    for (y in unique(eq$outcome)) {
+      cat("  ", format_equation(eq[eq$outcome == y, ], y), "\n", sep = "")
+    }
+    s <- x$cov[[l]]
+    vary <- diag(s) > 0
+    if (any(vary)) {
+      cat("  Residual SD: ", paste(rownames(s)[vary], "=", format_number(sqrt(diag(s)[vary])), collapse = ", "),
+          "\n", sep = "")
+    }
+    r <- which(upper.tri(s) & s != 0, arr.ind = TRUE)
+    if (nrow(r)) {
+      cors <- s[r] / sqrt(diag(s)[r[, 1]] * diag(s)[r[, 2]])
+      cat("  Residual correlations: ",
+          paste0(rownames(s)[r[, 1]], " with ", rownames(s)[r[, 2]], " = ", format_number(cors), collapse = ", "),
+          "\n", sep = "")
+    }
+  }
+  invisible(x)
+}
+
+format_equation <- function(eq, outcome) {
+  terms <- vapply(seq_len(nrow(eq)), function(i) {
+    b <- if (nzchar(eq$slope[i])) eq$slope[i] else format_number(abs(eq$value[i]))
+    x <- eq$vars[[i]]
+    powers <- vapply(unique(x), \(v) sum(x == v), 1L)
+    x <- if (length(x)) paste0(names(powers), ifelse(powers > 1, paste0("^", powers), ""))
+    paste(c(b, x), collapse = "*")
+  }, "")
+  negative <- !is.na(eq$value) & eq$value < 0
+  sign <- ifelse(negative, " - ", " + ")
+  sign[1] <- if (negative[1]) "-" else ""
+  paste0(outcome, " = ", paste0(sign, terms, collapse = ""))
+}
+
+format_number <- function(x) vapply(x, format, "", digits = 3)

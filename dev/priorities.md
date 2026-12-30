@@ -1,0 +1,67 @@
+# simlevels Development Priorities
+
+Working checklist. Check items off (`- [x]`) as they are finished, and add new items under the right section.
+
+Last reviewed: 2026-12-30
+
+## Purpose
+
+Simulate data from a multilevel path model written as equations: any number of nested levels, predictors with their own equations, random slopes, interactions within and across levels, and polynomials, in one call.
+
+For two audiences:
+
+- **Students**: the syntax mirrors the equations on the page, messages say what was assumed, and the true random effects are in the data.
+- **Methodologists**: a model is checked once and simulated many times, and population values are available as data.
+
+**Not in scope:** fitting models (lme4, lavaan), power analysis (mlmpower, simr), and drawing or formatting (ggdiagram, apa7).
+
+## Decisions
+
+### Made
+
+- [x] New package, not part of simstandard (2026-12-30)
+- [x] For both students and methodologists (2026-12-30)
+- [x] Lower-level predictors are raw scores by default; centering is an option (2026-12-30)
+- [x] As many levels as needed, polynomials, interactions, and cross-level interactions (2026-12-30)
+- [x] Works with ggdiagram and apa7 (2026-12-30)
+- [x] **1. Syntax** is lavaan's own, read by `lavaan::lavParseModelString()`: `rv("s")*V` for a random slope, `X:X` for a quadratic, `level: student` for a named level (2026-12-30). The prototype's shorter `s*V` is dropped, because lavaan reads it as a label. A name without `rv()` is an error that suggests `rv()`
+- [x] **2. Correlations** are written `Y ~~ cor(-.4)*s`, our one extension to lavaan syntax. It is replaced with a covariance before lavaan sees the text (2026-12-30)
+- [x] **3. Sample sizes** are one argument, `n`, a list named by level: `n = list(class = 200, student = \(k) rpois(k, 28))`. It replaces the prototype's `clusters` and `cluster_size`, which do not extend past two levels (2026-12-30)
+- [x] **4. Replications:** `reps = 1000` returns one tibble with a `rep` column, not a list. Large studies could need a lot of memory, so the help page should suggest `errors = FALSE` and simulating in batches (2026-12-30)
+- [x] **6. Name:** simlevels (2026-12-30). Not in use on CRAN, in its archive, on Bioconductor, or in the names of R repositories on GitHub that day
+
+### Open, with a recommendation
+
+- [ ] **5. Meaning of "standardized".** Proposal: every variable has a *total* variance of 1 across levels, and residual variances are solved for. Hard with random slopes, because a variable's variance then depends on products of its predictors. Not needed for 0.1.0, but settle it before then.
+
+## 0.1.0: the core
+
+- [x] `ml_model()`: read and check a model (2026-12-30)
+- [x] `sim_multilevel()`: any number of nested levels, random slopes, interactions, polynomials (2026-12-30)
+- [x] Sizes at each level: a number, a vector, or a function (2026-12-30)
+- [x] `get_parameters()`: population values as a tibble
+- [x] `get_equations()`: the equations, level by level and combined, as LaTeX
+- [x] `get_formula()`: the lme4 formula for one outcome
+- [x] Port the prototype's tests, and add a three-level recovery check (2026-12-30: `dev/checks/recovery.R`)
+- [x] Vignette from `dev/examples.md` (2026-12-30: `vignettes/simlevels.qmd`)
+
+## 0.2.0: tables and diagrams
+
+- [ ] **apa7:** an `apa_parameters()` method for `ml_model`, and a table of population values beside estimates
+- [ ] **ggdiagram:** draw an `ml_model`. *Blocked:* `ob_path_diagram()` stops at `level:` syntax. "Two-level lavaan models" is already in ggdiagram's priorities. It does draw `lmer()` fits with one grouping variable, which covers one outcome of a two-level model now.
+- [ ] More than two levels in diagrams (ggdiagram)
+
+## Later
+
+- [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
+- [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE)
+- [ ] Standardized coefficients (decision 5)
+- [ ] Non-normal residuals; binary, ordinal, and count outcomes
+- [ ] A warning when a design is likely to give a singular fit. In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
+- [ ] Latent variables (`=~`)
+- [ ] Autocorrelated residuals for longitudinal data
+- [ ] Cross-classified and multiple-membership data. The nesting rule in ARCHITECTURE assumes that each unit has one parent, so this would be a real redesign
+
+---
+
+*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneider, CEHD, Temple University.*
