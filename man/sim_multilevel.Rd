@@ -65,6 +65,16 @@ centered on their true cluster means in the next level up (except cluster
 sizes), so that the effect at a higher level is the \emph{between-cluster}
 effect.
 
+\strong{Singular fits.} A mixed model has a singular fit if an estimated variance
+of a random effect is 0, or if random effects are estimated to be perfectly
+correlated. A warning says so if at least 25\% of data sets from a design are
+likely to have one, for any outcome with random effects. The percentage is
+an approximation for the model in \code{\link[=get_formula]{get_formula()}}, fitted with
+\code{lme4::lmer()}, and is worked out from the first data set. The data are not
+affected. To turn off only this warning, use
+\code{suppressWarnings(..., classes = "simlevels_singular")}. There is no check
+with \code{center = TRUE}, or of clusters that all have one unit.
+
 \strong{Many data sets.} \code{reps} data sets are held in memory at once. For large
 studies, use \code{errors = FALSE}, or simulate in batches.
 }

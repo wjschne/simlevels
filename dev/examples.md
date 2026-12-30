@@ -1,6 +1,6 @@
 # simlevels worked examples
 
-Written as if the package existed, to find awkward syntax before it is built. Each model below can be read by lavaan 0.7-4, except for the `cor()` extension. `ml_model()` and `sim_multilevel()` are built, as are `get_formula()`, `get_parameters()`, and `get_equations()`; the apa7 and ggdiagram methods are not.
+Written as if the package existed, to find awkward syntax before it is built. Each model below can be read by lavaan 0.7-4, except for the `cor()` extension. `ml_model()` and `sim_multilevel()` are built, as are `get_formula()`, `get_parameters()`, and `get_equations()`. So is `apa_population()`; ggdiagram methods are not.
 
 ## 1. The blog post's model
 
@@ -95,7 +95,8 @@ d |>
 
 ```r
 get_equations(m)              # LaTeX, one equation per level
-apa7::apa_parameters(m)       # APA table of population values
+apa_population(m)             # APA table of population values
+apa_population(m, fit = fit)  # beside the estimates of a fitted model
 ggdiagram::ggdiagram() +
   ggdiagram::ob_path_diagram(m)   # needs two-level support in ggdiagram
 ```

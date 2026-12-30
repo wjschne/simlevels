@@ -89,7 +89,7 @@ test_that("population values have the names that lme4 gives", {
   skip_if_not_installed("lme4")
   set.seed(2)
   m <- quiet(example_models$three_levels)
-  d <- suppressMessages(sim_multilevel(m, list(school = 15, class = 5, student = 8), errors = FALSE))
+  d <- no_singular(suppressMessages(sim_multilevel(m, list(school = 15, class = 5, student = 8), errors = FALSE)))
   fit <- suppressWarnings(suppressMessages(lme4::lmer(get_formula(m, "Skill"), d)))
   p <- get_parameters(m, "Skill")
   expect_equal(p$term[p$type == "fixed"], names(lme4::fixef(fit)))

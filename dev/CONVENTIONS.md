@@ -59,6 +59,8 @@ Rules marked *Prototype* were tested in the prototype. `ml_model()` and `sim_mul
 
 **DATA-5: Changed sizes are announced**: rounding, and raising to `min_size`, with the mean before and after. *Prototype.*
 
+**DATA-6: Designs that are likely to give singular fits have a warning**, once per call, if the risk for any outcome is at least 25%. It has the class `simlevels_singular`, so that it can be suppressed alone. The check never changes the data or the user's random numbers. A change to `singular_risk()` is compared with `lmer()` in `dev/checks/singular.R`.
+
 ## Describing a model
 
 **DESC-0: The vignette and help pages agree** (simstandard DOC-6). A change to arguments or output updates `vignettes/simlevels.qmd` in the same commit. The vignette uses MathML, because quarto's vignette engine leaves out MathJax. Look at the version that `R CMD build` makes: `quarto render` gives a different page, and `R CMD check` does not notice raw LaTeX.
@@ -67,13 +69,15 @@ Rules marked *Prototype* were tested in the prototype. `ml_model()` and `sim_mul
 
 **DESC-2: Formulas have every lower-order term** of an interaction or power, even those that are 0 in the model. Their population values are listed as 0.
 
+**DESC-4: Tables show *SD*s and correlations**, as apa7 does, although models and `get_parameters()` have variances and covariances. Slopes are labeled by their predictors (*Vocab slope*).
+
 **DESC-3: LaTeX notation:** subscripts *i*, *j*, *k*... from the lowest level; random intercepts *b*, random effects *u*, residuals *e*, and true cluster means *mu*, with the variable's name as a superscript. Combined equations with more than five terms have the random effects and residual on a second line.
 
 ## Working with other packages
 
 **PKG-1: ggdiagram, apa7, and lme4 are in Suggests.** Simulating must not need them.
 
-**PKG-2: Functions return numbers, not formatted text.** apa7 does the formatting and ggdiagram the drawing.
+**PKG-2: Functions return numbers, not formatted text,** except `apa_population()`. apa7 does the formatting and ggdiagram the drawing.
 
 **PKG-3: What a diagram or table needs that the other package lacks is added there**, not worked around here.
 

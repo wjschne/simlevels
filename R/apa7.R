@@ -1,0 +1,280 @@
+# Tables of population values with apa7 ----
+
+#' Make an APA-style table of population values
+#'
+#' Makes a table with the apa7 package: of every value in a model, of the
+#' values in the mixed model of one outcome, or of the latter beside the
+#' estimates of a fitted model.
+#'
+#' @details
+#' Variability is shown as standard deviations and correlations, as in apa7's
+#' tables of mixed models, although models are written with variances.
+#' [get_parameters()] has the variances and covariances.
+#'
+#' With only `m`, the table has a section for each level, and in it, the
+#' equation of each outcome. The mean of a random slope is the *Constant* of
+#' its equation. Effects that vary are marked *random*, and have their own
+#' equations at a higher level. `apa7::apa_parameters(m)` gives the same table.
+#'
+#' With `fit`, a column of population values is added to the table from
+#' `apa7::apa_parameters(fit)`, so `apa7::apa_note()` works. Terms of the fitted
+#' model that are not in the population model have no population value.
+#'
+#' Tables are formatted automatically in Quarto and R Markdown documents. Use
+#' `apa7::apa_flextable()` to change how they look.
+#'
+#' @inheritParams get_parameters
+#' @param fit a model of `outcome` fit with `lme4::lmer()` or `lm()`. If
+#'   `outcome` is `NULL`, it is the outcome of `fit`.
+#' @param labels named character vector of labels for variables and random
+#'   slopes, such as `c(Consc = "Conscientiousness")`. By default, the random slope of
+#'   `Vocab` is labeled *Vocab slope*.
+#' @param ... for `apa_population()`, arguments passed to
+#'   `apa7::apa_parameters()` with `fit`. Otherwise not used.
+#'
+#' @returns A tibble of class `apa7_tbl`
+#' @export
+#'
+#' @examplesIf requireNamespace("apa7", quietly = TRUE)
+#' m <- ml_model('
+#'   level: student
+#'     Reading ~ rv("s_vocab")*Vocab
+#'     Reading ~~ 2500*Reading
+#'     Vocab ~~ 1*Vocab
+#'   level: class
+#'     Reading ~ 500*1 + 20*Consc
+#'     s_vocab ~ 30*1 + -4*Consc
+#'     Consc ~~ 1*Consc
+#'     Vocab ~~ 0*Vocab
+#'     Reading ~~ 625*Reading + cor(-.4)*s_vocab
+#'     s_vocab ~~ 100*s_vocab
+#' ')
+#' apa_population(m)
+#' apa_population(m, "Reading", labels = c(Consc = "Conscientiousness"))
+#'
+#' @examplesIf requireNamespace("apa7", quietly = TRUE) && requireNamespace("lme4", quietly = TRUE) && requireNamespace("pbkrtest", quietly = TRUE)
+#' # Beside estimates
+#' d <- sim_multilevel(m, n = list(class = 40, student = 20))
+#' fit <- lme4::lmer(get_formula(m, "Reading"), data = d)
+#' apa_population(m, fit = fit)
+apa_population <- function(m, outcome = NULL, fit = NULL, labels = NULL, ...) {
+  if (!requireNamespace("apa7", quietly = TRUE)) {
+    stop_model("Tables need the apa7 package: `install.packages(\"apa7\")`.")
+  }
+  m <- ml_model(m)
+  if (!is.null(labels) && (!is.character(labels) || is.null(names(labels)) || !all(nzchar(names(labels))))) {
+    stop_model("`labels` must be a named character vector, such as `c(Consc = \"Conscientiousness\")`.")
+  }
+  if (!is.null(fit)) return(population_beside(m, outcome, fit, labels, ...))
+  if (...length()) stop_model("Arguments in `...` are used only with `fit`.")
+  label <- make_labeller(m, labels)
+  rows <- if (is.null(outcome)) model_rows(m, label) else outcome_rows(m, outcome, label)
+  as_apa_table(rows)
+}
+
+#' @rdname apa_population
+#' @exportS3Method apa7::apa_parameters
+apa_parameters.ml_model <- function(fit, ..., labels = NULL) {
+  apa_population(fit, labels = labels)
+}
+
+as_apa_table <- function(rows) {
+  out <- tibble::tibble(Variable = rows$label, Population = align_values(rows$value))
+  attr(out, "no_format_columns") <- names(out)
+  class(out) <- c("apa7_tbl", class(out))
+  out
+}
+
+# Rows ----
+
+# Each row has a label, indented by em spaces, and a formatted value
+table_row <- function(label, value = "", indent = 0) {
+  data.frame(label = paste0(strrep("\u2003", indent), label), value = value)
+}
+
+# Every value of the model, by level and outcome
+model_rows <- function(m, label) {
+  out <- list()
+  add <- \(...) out[[length(out) + 1L]] <<- table_row(...)
+  p <- get_parameters(m)
+  for (l in m$levels) {
+    add(paste(label(l), "level"))
+    here <- p[p$level == l, ]
+    terms <- m$terms[m$terms$level == l, ]
+    quantities <- m$variables$name[m$variables$name %in% c(here$outcome, terms$outcome)]
+    for (q in quantities) {
+      own <- terms[terms$outcome == q, ]
+      variance <- here$value[here$outcome == q & here$type == "variance"]
+      # Without predictors, the SD is that of the variable or random effect
+      if (!nrow(own)) {
+        add(paste0(label(q), " (*SD*)"), format_value(sqrt(variance)), 1)
+        next
+      }
+      add(label(q), indent = 1)
+      is_constant <- lengths(own$vars) == 0
+      for (i in order(!is_constant)) {
+        x <- own$vars[[i]]
+        add(
+          if (is_constant[i]) label("(Intercept)") else label(paste(x, collapse = ":")),
+          if (nzchar(own$slope[i])) "random" else format_value(own$value[i]),
+          2
+        )
+      }
+      if (length(variance)) add("Residual (*SD*)", format_value(sqrt(variance)), 2)
+    }
+    s <- m$cov[[l]]
+    for (i in which(here$type == "covariance")) {
+      pair <- c(here$outcome[i], here$term[i])
+      add(
+        paste0("*r* (", label(pair[1]), ", ", label(pair[2]), ")"),
+        format_correlation(s[pair[1], pair[2]] / sqrt(prod(diag(s)[pair]))),
+        1
+      )
+    }
+  }
+  do.call(rbind, out)
+}
+
+# The mixed model of an outcome, laid out as apa7 does for lmer()
+outcome_rows <- function(m, outcome, label) {
+  p <- mixed_scale(get_parameters(m, outcome))
+  has_random <- any(p$type != "fixed" & p$group != "Residual")
+  out <- list()
+  add <- \(...) out[[length(out) + 1L]] <<- table_row(...)
+  if (has_random) add("Fixed effects")
+  for (i in which(p$type == "fixed")) add(label(p$term[i]), p$text[i], has_random)
+  if (has_random) add("Random effects (*SD*)")
+  for (g in setdiff(unique(p$group[p$type != "fixed"]), "Residual")) {
+    add(label(g), indent = 1)
+    for (i in which(p$group %in% g)) {
+      add(
+        if (p$type[i] == "variance") label(p$term[i])
+        else paste0("*r* (", label(p$term[i]), ", ", label(p$term2[i]), ")"),
+        p$text[i],
+        2
+      )
+    }
+  }
+  add(if (has_random) "Residual" else "Residual (*SD*)", p$text[p$group %in% "Residual"], has_random)
+  do.call(rbind, out)
+}
+
+# Adds a column to apa7's table of a fitted model
+population_beside <- function(m, outcome, fit, labels, ...) {
+  is_mixed <- inherits(fit, "lmerMod")
+  if (!is_mixed && !identical(class(fit), "lm")) {
+    stop_model("`fit` must be a model from `lme4::lmer()` or `lm()`.")
+  }
+  if (is_mixed && !requireNamespace("lme4", quietly = TRUE)) stop_model("`fit` needs the lme4 package.")
+  fit_outcome <- all.vars(stats::formula(fit)[[2]])
+  if (is.null(outcome)) outcome <- fit_outcome
+  if (!identical(outcome, fit_outcome)) {
+    stop_model("The outcome of `fit` is ", paste(fit_outcome, collapse = ", "), ", not ", outcome, ".")
+  }
+  p <- mixed_scale(suppressMessages(get_parameters(m, outcome)))
+  out <- apa7::apa_parameters(fit, labels = labels[names(labels) %in% all.vars(stats::formula(fit))], ...)
+  if (!"*B*" %in% names(out)) {
+    stop_model("The table of `fit` needs its column of coefficients, `*B*`.")
+  }
+
+  # Population values in the order of the estimates
+  key <- \(group, a, b) paste(group, same_term(a), same_term(b))
+  same_term <- function(x) {
+    vapply(strsplit(ifelse(is.na(x), "", x), ":", fixed = TRUE), \(s) paste(sort(s), collapse = ":"), "")
+  }
+  fixed <- if (is_mixed) names(lme4::fixef(fit)) else names(stats::coef(fit))
+  shown <- key("fixed", fixed, NA)
+  if (is_mixed) {
+    v <- as.data.frame(lme4::VarCorr(fit))
+    shown <- c(shown, key(v$grp, v$var1, v$var2))
+  }
+  values <- p$text[match(shown, key(ifelse(p$type == "fixed", "fixed", p$group), p$term, p$term2))]
+  rows <- which(!is.na(out[["*B*"]]) & nzchar(trimws(out[["*B*"]])))
+  if (length(rows) != length(values)) {
+    stop_model("The rows of the table of `fit` do not match its parameters, so population values cannot be added.")
+  }
+  population <- rep("", nrow(out))
+  population[rows] <- ifelse(is.na(values), "", values)
+  population <- align_values(population)
+  kept <- attributes(out)
+  out <- tibble::add_column(out, Population = population, .after = 1)
+  for (a in setdiff(names(kept), names(attributes(out)))) attr(out, a) <- kept[[a]]
+  attr(out, "no_format_columns") <- union(kept$no_format_columns, "Population")
+  out
+}
+
+# Values and labels ----
+
+# Standard deviations and correlations, formatted
+mixed_scale <- function(p) {
+  is_variance <- p$type == "variance"
+  p$text <- p$value
+  p$text[is_variance] <- sqrt(p$value[is_variance])
+  p$text <- format_value(p$text)
+  sd_of <- \(g, x) sqrt(p$value[p$type == "variance" & p$group %in% g & p$term %in% x])
+  for (i in which(p$type == "covariance")) {
+    p$text[i] <- format_correlation(p$value[i] / (sd_of(p$group[i], p$term[i]) * sd_of(p$group[i], p$term2[i])))
+  }
+  p
+}
+
+# apa7 formats the numbers, so that its settings are used. The column has a
+# number with decimals so that whole numbers get them too.
+format_value <- function(x) {
+  if (!length(x)) return(character())
+  text <- apa7::apa_format_columns(tibble::tibble(Coefficient = c(x, 0.5)))[[1]]
+  trim_spaces(text[seq_along(x)])
+}
+
+format_correlation <- function(x) {
+  trim_spaces(apa7::align_chr(c(x, 0.5), trim_leading_zeros = TRUE)[seq_along(x)])
+}
+
+# Lines up the decimals of numbers that are already formatted
+align_values <- function(x) {
+  is_number <- grepl("[0-9]", x)
+  if (!any(is_number)) return(x)
+  # A number with decimals keeps align_chr() from dropping those of whole numbers
+  text <- apa7::align_chr(c(x[is_number], "0.50"), format_numeric_character = TRUE)
+  x[is_number] <- as.character(text)[seq_len(sum(is_number))]
+  x
+}
+
+# apa7 aligns numbers with several kinds of spaces
+trim_spaces <- function(x) gsub("^[\\s\u2000-\u200a]+|[\\s\u2000-\u200a]+$", "", as.character(x), perl = TRUE)
+
+# A function that writes terms as apa7 does: `Vocab:Consc` as Vocab × Consc,
+# and `I(X^2)` as X^2^
+make_labeller <- function(m, labels) {
+  unknown <- setdiff(names(labels), c(m$variables$name, m$levels))
+  if (length(unknown)) {
+    stop_model("`labels` has names that are not in the model: ", paste(unknown, collapse = ", "), ".")
+  }
+  x <- unique(c("(Intercept)", m$variables$name, m$levels))
+  known <- stats::setNames(as.character(apa7::apa_format_columns(tibble::tibble(Parameter = x))[[1]]), x)
+  known[names(labels)] <- labels
+  # Slopes are named by their predictors, and by their outcomes if they need to be
+  slopes <- m$terms[nzchar(m$terms$slope), ]
+  slopes <- slopes[!slopes$slope %in% slopes$slope[duplicated(slopes$slope)], ]
+  is_shared <- slopes$vars %in% slopes$vars[duplicated(slopes$vars)]
+  for (i in order(match(slopes$level, m$levels))) {
+    if (slopes$slope[i] %in% names(labels)) next
+    x <- paste(known[slopes$vars[[i]]], collapse = " \u00d7 ")
+    known[slopes$slope[i]] <- paste0(x, " slope", if (is_shared[i]) paste(" for", known[slopes$outcome[i]]))
+  }
+  one <- function(term) {
+    if (term %in% names(known)) return(known[[term]])
+    if (grepl("^I\\(", term)) {
+      power <- sub("^.*\\^([0-9]+)\\)$", "\\1", term)
+      return(paste0(one(sub("^I\\((.*)\\^[0-9]+\\)$", "\\1", term)), "^", power, "^"))
+    }
+    parts <- strsplit(sub("^ave\\((.*)\\)$", "\\1", term), ", ", fixed = TRUE)[[1]]
+    paste0(one(parts[1]), " (", tolower(one(parts[2])), " mean)")
+  }
+  function(term) {
+    parts <- split_code(term)
+    powers <- table(factor(parts, unique(parts)))
+    text <- vapply(names(powers), one, "")
+    paste0(text, ifelse(powers > 1, paste0("^", powers, "^"), ""), collapse = " \u00d7 ")
+  }
+}

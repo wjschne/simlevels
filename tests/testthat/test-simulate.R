@@ -1,4 +1,4 @@
-sim <- function(...) suppressMessages(sim_multilevel(...))
+sim <- function(...) no_singular(suppressMessages(sim_multilevel(...)))
 constant_within <- function(x, id) all(tapply(x, id, \(v) length(unique(v))) == 1)
 
 test_that("a two-level path model equals its equations", {
@@ -127,13 +127,13 @@ test_that("the order of equations does not change the data", {
 test_that("replications are data sets in one tibble", {
   m <- quiet(example_models$reading)
   set.seed(10)
-  d <- sim_multilevel(m, list(class = 5, student = \(k) rpois(k, 6)), reps = 3)
+  d <- no_singular(sim_multilevel(m, list(class = 5, student = \(k) rpois(k, 6)), reps = 3))
   expect_s3_class(d, "tbl_df")
   expect_equal(names(d)[1:2], c("rep", "class"))
   expect_equal(unique(d$rep), 1:3)
   expect_equal(as.vector(tapply(d$class, d$rep, max)), c(5, 5, 5))
   # the first is what one replication gives, and the others differ
-  set.seed(10); one <- sim_multilevel(m, list(class = 5, student = \(k) rpois(k, 6)))
+  set.seed(10); one <- no_singular(sim_multilevel(m, list(class = 5, student = \(k) rpois(k, 6))))
   expect_equal(d[d$rep == 1, -1], one)
   expect_equal(length(unique(d$Consc)), 15)
   expect_false("rep" %in% names(one))

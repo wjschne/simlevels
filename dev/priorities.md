@@ -47,7 +47,8 @@ For two audiences:
 
 ## 0.2.0: tables and diagrams
 
-- [ ] **apa7:** an `apa_parameters()` method for `ml_model`, and a table of population values beside estimates
+- [x] **apa7:** `apa_population()`: tables of population values, alone or beside estimates, and an `apa_parameters()` method for `ml_model` (2026-12-30)
+- [ ] **apa7, two gaps** (PKG-3, to fix in apa7): `apa_parameters()` warns that arguments of other packages' methods were ignored, so the options are in `apa_population()`; and other packages cannot supply a note, so `apa_note()` works only for tables with a `fit`
 - [ ] **ggdiagram:** draw an `ml_model`. *Blocked:* `ob_path_diagram()` stops at `level:` syntax. "Two-level lavaan models" is already in ggdiagram's priorities. It does draw `lmer()` fits with one grouping variable, which covers one outcome of a two-level model now.
 - [ ] More than two levels in diagrams (ggdiagram)
 
@@ -57,7 +58,7 @@ For two audiences:
 - [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE)
 - [ ] Standardized coefficients (decision 5)
 - [ ] Non-normal residuals; binary, ordinal, and count outcomes
-- [ ] A warning when a design is likely to give a singular fit. In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
+- [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
 - [ ] Latent variables (`=~`)
 - [ ] Autocorrelated residuals for longitudinal data
 - [ ] Cross-classified and multiple-membership data. The nesting rule in ARCHITECTURE assumes that each unit has one parent, so this would be a real redesign

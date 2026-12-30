@@ -29,6 +29,16 @@
 #' sizes), so that the effect at a higher level is the *between-cluster*
 #' effect.
 #'
+#' **Singular fits.** A mixed model has a singular fit if an estimated variance
+#' of a random effect is 0, or if random effects are estimated to be perfectly
+#' correlated. A warning says so if at least 25% of data sets from a design are
+#' likely to have one, for any outcome with random effects. The percentage is
+#' an approximation for the model in [get_formula()], fitted with
+#' `lme4::lmer()`, and is worked out from the first data set. The data are not
+#' affected. To turn off only this warning, use
+#' `suppressWarnings(..., classes = "simlevels_singular")`. There is no check
+#' with `center = TRUE`, or of clusters that all have one unit.
+#'
 #' **Many data sets.** `reps` data sets are held in memory at once. For large
 #' studies, use `errors = FALSE`, or simulate in batches.
 #'
@@ -88,6 +98,8 @@ sim_multilevel <- function(m, n, reps = 1, errors = TRUE, center = FALSE, min_si
   plan <- make_plan(m, errors)
   sims <- lapply(seq_len(reps), \(i) sim_once(plan, n, center, min_size))
   report_size_changes(do.call(rbind, lapply(sims, `[[`, "changes")), min_size)
+  # Mixed models of centered data are not the ones in get_formula()
+  if (!center) warn_singular(m, sims[[1]]$data)
   rows <- vapply(sims, `[[`, 1L, "rows")
   columns <- lapply(
     stats::setNames(nm = names(sims[[1]]$data)),

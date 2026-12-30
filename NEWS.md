@@ -2,7 +2,9 @@
 
 - `ml_model()` reads a multilevel path model in lavaan syntax and checks it.
 - `sim_multilevel()` simulates data from a model with any number of nested levels. Cluster sizes can be a number, a vector, or a function.
+- `sim_multilevel()` warns when a design is likely to give singular fits in at least 25% of data sets. The data are not affected.
 - `get_formula()` writes the lme4 formula of an outcome.
 - `get_parameters()` gets the population values of a model, or of the mixed model of one outcome, with the names that lme4 uses.
 - `get_equations()` writes the equations in LaTeX, level by level or combined.
 - `vignette("simlevels")` shows how to get started.
+- `apa_population()` makes APA-style tables of population values with the apa7 package, alone or beside the estimates of a fitted model. `apa7::apa_parameters()` works with models, too.

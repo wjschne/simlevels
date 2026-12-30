@@ -1,4 +1,6 @@
 quiet <- function(...) suppressMessages(ml_model(...))
+# For designs that are small to keep the tests fast
+no_singular <- function(x) suppressWarnings(x, classes = "simlevels_singular")
 
 # Level blocks, to keep the tests short
 two <- function(student, class = "") {

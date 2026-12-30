@@ -18,6 +18,8 @@ vignette: >
 #| label: setup
 #| include: false
 has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
+has_apa7 <- requireNamespace("apa7", quietly = TRUE)
+has_table_fit <- has_apa7 && all(vapply(c("lme4", "pbkrtest"), requireNamespace, NA, quietly = TRUE))
 has_lme4 <- requireNamespace("lme4", quietly = TRUE)
 set.seed(2026)
 ```
@@ -184,6 +186,26 @@ data.frame(
 
 The estimates are near the population values, but not equal to them, because this is only one sample of 100 classes.
 
+# Tables for a paper
+
+With the [apa7](https://wjschne.github.io/apa7/) package, `apa_population()` makes an APA-style table of the population values. Variability is shown as standard deviations and correlations, even though the model is written with variances.
+
+```{r}
+#| label: tbl-population
+#| tbl-cap: "Population Values of the Reading Model"
+#| eval: !expr has_apa7
+apa_population(m, labels = c(Consc = "Conscientiousness"))
+```
+
+With a fitted model, the population values are beside the estimates:
+
+```{r}
+#| label: tbl-estimates
+#| tbl-cap: "Population Values and Estimates"
+#| eval: !expr has_table_fit
+apa_population(m, fit = fit)
+```
+
 # Cluster sizes that vary
 
 Real classes are not all the same size. The size of the clusters can be
@@ -313,6 +335,8 @@ data.frame(
 The *SD* of the estimates shows how much they vary from sample to sample.
 
 With data sets this small, lme4 sometimes warns that a model did not converge. In a real study, count these warnings and report them, because they are part of how well a design works.
+
+The warning from `sim_multilevel()` is about another problem. A fit is *singular* if an estimated variance is 0, or if the random effects are estimated to be perfectly correlated. This happens when the random effects vary too little to estimate well from the clusters in the design. `sim_multilevel()` warns you if at least 25% of data sets are likely to have a singular fit. The data are still what the model says they should be, and with more or larger classes, singular fits are less likely.
 
 For large studies, `errors = FALSE` saves memory. If the data sets still do not fit in memory, simulate them in batches.
 
