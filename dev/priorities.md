@@ -60,6 +60,7 @@ For two audiences:
 - [ ] Non-normal residuals; binary, ordinal, and count outcomes
 - [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
 - [ ] Latent variables (`=~`)
+- [ ] **Evaluate** whether to integrate with mirt, mirtverse, or both, so that item scores can be generated from simulated variables and the entire data analysis process can be simulated, from item responses to the multilevel model. Related: latent variables, and binary and ordinal outcomes (above)
 - [ ] Autocorrelated residuals for longitudinal data
 - [ ] Cross-classified and multiple-membership data. The nesting rule in ARCHITECTURE assumes that each unit has one parent, so this would be a real redesign
 
