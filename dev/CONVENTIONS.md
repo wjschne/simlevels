@@ -39,6 +39,15 @@ Rules marked *Prototype* were tested in the prototype. `ml_model()` and `sim_mul
 
 **MOD-8: Text is never silently misread.** lavaan's warnings are errors here, and `check_text()` refuses what lavaan misreads without a warning. For example, lavaan reads `500*1 - 4*C` as `-3*C`, and `1*X, Z` as `1*Z`. New cases go in `test-parse.R`.
 
+**MOD-9: In a standardized model, every variable has a mean of 0 and a total variance of 1**, over the units of the level where it belongs. *Not built; checked in `dev/checks/standardized.R`.*
+
+- The residual variance at that level is solved for, so setting it is an error.
+- Residual variances at higher levels are set by the user, and are 0 if omitted.
+- Nonzero intercepts, random slopes, products, and cluster sizes as predictors are errors for now.
+- If a variable's effects and higher-level variances exceed 1, the error names the variable and the excess.
+- The solution depends on `center`, so it cannot be found without knowing which is used.
+- Effects are in total *SD* units, which the help page must say, because software that standardizes each level separately (e.g., Mplus) gives different values.
+
 ## Data
 
 **DATA-1: `sim_multilevel()` returns a tibble**, one row per lowest-level unit.

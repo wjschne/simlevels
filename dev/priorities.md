@@ -28,11 +28,12 @@ For two audiences:
 - [x] **2. Correlations** are written `Y ~~ cor(-.4)*s`, our one extension to lavaan syntax. It is replaced with a covariance before lavaan sees the text (2026-12-30)
 - [x] **3. Sample sizes** are one argument, `n`, a list named by level: `n = list(class = 200, student = \(k) rpois(k, 28))`. It replaces the prototype's `clusters` and `cluster_size`, which do not extend past two levels (2026-12-30)
 - [x] **4. Replications:** `reps = 1000` returns one tibble with a `rep` column, not a list. Large studies could need a lot of memory, so the help page should suggest `errors = FALSE` and simulating in batches (2026-12-30)
+- [x] **5. Meaning of "standardized":** every variable has a *total* variance of 1 across levels, and its residual variance at its own level is solved for (MOD-9, 2026-12-30). A variance of 1 within each level was the alternative, but then total variances would differ, which is awkward for generating item scores
 - [x] **6. Name:** simlevels (2026-12-30). Not in use on CRAN, in its archive, on Bioconductor, or in the names of R repositories on GitHub that day
 
-### Open, with a recommendation
+### Open
 
-- [ ] **5. Meaning of "standardized".** Proposal: every variable has a *total* variance of 1 across levels, and residual variances are solved for. Hard with random slopes, because a variable's variance then depends on products of its predictors. Not needed for 0.1.0, but settle it before then.
+None.
 
 ## 0.1.0: the core
 
@@ -56,7 +57,7 @@ For two audiences:
 
 - [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
 - [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE)
-- [ ] Standardized coefficients (decision 5)
+- [ ] Standardized coefficients (MOD-9), for models with fixed slopes first. Prototype: `dev/checks/standardized.R`. Random slopes look possible later: with a slope independent of its predictor, a formula matched the simulated variance
 - [ ] Non-normal residuals; binary, ordinal, and count outcomes
 - [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
 - [ ] Latent variables (`=~`)
