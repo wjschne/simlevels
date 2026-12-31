@@ -1,0 +1,210 @@
+---
+title: "From Item Scores to Multilevel Models"
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+format:
+  html:
+    toc: true
+    html-math-method: mathml
+vignette: >
+  %\VignetteIndexEntry{From Item Scores to Multilevel Models}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: setup
+#| include: false
+has_packages <- all(vapply(c("mirt", "lme4"), requireNamespace, NA, quietly = TRUE))
+knitr::opts_chunk$set(eval = has_packages)
+set.seed(2026)
+```
+
+The variables that simlevels simulates have no measurement error. Real test scores do. Researchers give students a test, score the items, and use the scores in place of the abilities that the test measures.
+
+This vignette simulates that whole process:
+
+1. Simulate true abilities with simlevels.
+2. Simulate item scores from the abilities with the [mirt](https://github.com/philchalmers/mirt) package.
+3. Score the tests, as a researcher would.
+4. Fit a multilevel model to the scores, and compare the estimates with the truth.
+
+```{r}
+#| label: library
+library(simlevels)
+```
+
+# Simulate true abilities
+
+In item response theory, an ability usually has a mean of 0 and a variance of 1. If the variables in the model have the same scale, they can be used in mirt as they are.
+
+Here, students' vocabulary affects their reading, and so does the conscientiousness of the class's teacher:
+
+```{r}
+#| label: model
+m <- ml_model('
+level: student
+  Reading ~ .4*Vocab
+  Reading ~~ .7*Reading
+  Vocab   ~~ .8*Vocab
+level: class
+  Reading ~ .2*Consc
+  Reading ~~ .1*Reading
+  Vocab   ~~ .2*Vocab
+  Consc   ~~ 1*Consc
+')
+```
+
+Means are 0 unless the model says otherwise. The variances were chosen so that each variable has a total variance of 1:
+
+- `Vocab` varies within classes (.8) and between them (.2): .8 + .2 = 1.
+- `Reading` has variance from `Vocab` (.4² × 1 = .16), from `Consc` (.2² × 1 = .04), and from its residuals in the class (.1) and student (.7) equations: .16 + .04 + .1 + .7 = 1.
+
+These sums are right because the predictors are not correlated with each other or with the residuals.
+
+```{r}
+#| label: abilities
+d <- sim_multilevel(m, n = list(class = 200, student = 20), errors = FALSE)
+d
+```
+
+# Simulate item scores
+
+The function below makes a test of `k` items, each scored 0, 1, 2, or 3. It uses the *graded response model*, in which each item has
+
+- a *discrimination*, `a`: how strongly the item is related to the ability
+- three *thresholds*, `b`: the ability at which a student has a 50% chance of scoring at least 1, at least 2, and 3
+
+The values are drawn at random here. To simulate a real test, use its published item parameters instead.
+
+The abilities go in the `Theta` argument of `mirt::simdata()`. Because mirt uses intercepts instead of thresholds, `d` is `-a * b`.
+
+```{r}
+#| label: make-items
+make_items <- function(theta, k) {
+  a <- runif(k, min = 1, max = 2)
+  middle <- rnorm(k, mean = 0, sd = 0.5)
+  b <- cbind(middle - 1.2, middle, middle + 1.2)
+  items <- mirt::simdata(
+    a = matrix(a),
+    d = -a * b,
+    itemtype = "graded",
+    Theta = matrix(theta)
+  )
+  colnames(items) <- paste0("item_", seq_len(k))
+  items
+}
+
+reading_items <- make_items(d$Reading, k = 8)
+vocab_items <- make_items(d$Vocab, k = 8)
+head(reading_items)
+```
+
+The rows are in the same order as the students in `d`. This is all that a researcher would have, along with the class IDs and what is known about the classes.
+
+# Score the tests
+
+A researcher could add up the item scores, or estimate the abilities with an item response model. This function does the second. It fits a graded response model and gets each student's *expected a posteriori* (EAP) score, which is the default in mirt:
+
+```{r}
+#| label: score
+score_test <- function(items) {
+  fit <- mirt::mirt(items, model = 1, itemtype = "graded", verbose = FALSE)
+  as.vector(mirt::fscores(fit, method = "EAP"))
+}
+
+d_scores <- d
+d_scores$Reading <- score_test(reading_items)
+d_scores$Vocab <- score_test(vocab_items)
+```
+
+The correlations of the scores with the true abilities are high:
+
+```{r}
+#| label: correlations
+round(
+  c(
+    Reading = cor(d_scores$Reading, d$Reading),
+    Vocab = cor(d_scores$Vocab, d$Vocab)
+  ),
+  2
+)
+```
+
+# Fit the multilevel model
+
+We fit the same model twice: once to the true abilities, which only a simulation has, and once to the scores.
+
+```{r}
+#| label: fit
+f <- get_formula(m, "Reading")
+f
+get_estimates <- function(data) {
+  fit <- lme4::lmer(f, data = data)
+  c(lme4::fixef(fit), as.data.frame(lme4::VarCorr(fit))$vcov)
+}
+
+p <- get_parameters(m, "Reading")
+results <- data.frame(
+  term = c("Intercept", "Vocab", "Consc", "Class variance", "Residual variance"),
+  population = p$value,
+  true_abilities = round(get_estimates(d), 2),
+  scores_8_items = round(get_estimates(d_scores), 2),
+  row.names = NULL
+)
+results
+```
+
+With the true abilities, the estimates are near the population values. With the scores, the effect of vocabulary is too small, even though the scores are highly correlated with the abilities.
+
+Which scores cause the problem? To find out, we can replace one variable at a time and look at the effect of vocabulary:
+
+```{r}
+#| label: one-at-a-time
+vocab_only <- reading_only <- d
+vocab_only$Vocab <- d_scores$Vocab
+reading_only$Reading <- d_scores$Reading
+round(
+  c(
+    true_abilities = get_estimates(d)[["Vocab"]],
+    vocab_scores = get_estimates(vocab_only)[["Vocab"]],
+    reading_scores = get_estimates(reading_only)[["Vocab"]],
+    both = get_estimates(d_scores)[["Vocab"]]
+  ),
+  2
+)
+```
+
+Most of the bias comes from the *reading* scores. EAP scores are pulled toward the mean, more so for short tests, so they vary less than the abilities do. Effects on an outcome with less variability are smaller. The effect of `Consc` and the variances shrink for the same reason.
+
+The vocabulary scores are pulled toward the mean, too, but for a predictor, this nearly makes up for the measurement error. That is a property of EAP scores, not of scores in general. With sum scores, for example, measurement error in a predictor makes its effect smaller.
+
+# Would a longer test help?
+
+Longer tests have less measurement error. Here are the same students with tests of 30 items:
+
+```{r}
+#| label: longer
+d_long <- d
+d_long$Reading <- score_test(make_items(d$Reading, k = 30))
+d_long$Vocab <- score_test(make_items(d$Vocab, k = 30))
+results$scores_30_items <- round(get_estimates(d_long), 2)
+results
+```
+
+The effect of vocabulary is closer to its population value of .4.
+
+# Ideas for a simulation study
+
+One data set shows what can happen, but not how often or how much on average. To find out, simulate many data sets with the `reps` argument of `sim_multilevel()`, and repeat these steps for each one (see `vignette("simlevels")`). You could compare
+
+- tests of different lengths, or with items that are too easy or too hard
+- sum scores and EAP scores
+- designs with more classes and fewer items, or the reverse
+- methods that take measurement error into account
+
+---
+
+*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneider, CEHD, Temple University.*

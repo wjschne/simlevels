@@ -84,7 +84,7 @@ Rules marked *Prototype* were tested in the prototype. `ml_model()` and `sim_mul
 
 ## Working with other packages
 
-**PKG-1: ggdiagram, apa7, and lme4 are in Suggests.** Simulating must not need them.
+**PKG-1: ggdiagram, apa7, lme4, and mirt are in Suggests.** Simulating must not need them.
 
 **PKG-2: Functions return numbers, not formatted text,** except `apa_population()`. apa7 does the formatting and ggdiagram the drawing.
 

@@ -338,6 +338,8 @@ With data sets this small, lme4 sometimes warns that a model did not converge. I
 
 The warning from `sim_multilevel()` is about another problem. A fit is *singular* if an estimated variance is 0, or if the random effects are estimated to be perfectly correlated. This happens when the random effects vary too little to estimate well from the clusters in the design. `sim_multilevel()` warns you if at least 25% of data sets are likely to have a singular fit. The data are still what the model says they should be, and with more or larger classes, singular fits are less likely.
 
+To add measurement error by simulating the items of a test, see `vignette("item-scores")`.
+
 For large studies, `errors = FALSE` saves memory. If the data sets still do not fit in memory, simulate them in batches.
 
 # Student-level predictors at the class level

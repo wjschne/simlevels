@@ -19,6 +19,7 @@ Suggests:
     ggplot2,
     knitr,
     lme4,
+    mirt,
     pbkrtest,
     quarto,
     testthat (>= 3.0.0)

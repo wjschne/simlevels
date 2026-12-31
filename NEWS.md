@@ -7,4 +7,5 @@
 - `get_parameters()` gets the population values of a model, or of the mixed model of one outcome, with the names that lme4 uses.
 - `get_equations()` writes the equations in LaTeX, level by level or combined.
 - `vignette("simlevels")` shows how to get started.
+- `vignette("item-scores")` simulates item scores with the mirt package, scores the tests, and fits a multilevel model to the scores.
 - `apa_population()` makes APA-style tables of population values with the apa7 package, alone or beside the estimates of a fitted model. `apa7::apa_parameters()` works with models, too.
