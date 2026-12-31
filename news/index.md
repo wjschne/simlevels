@@ -16,6 +16,9 @@
   puts population values beside the estimates of models fit with
   [`nlme::lme()`](https://rdrr.io/pkg/nlme/man/lme.html), including the
   autocorrelation of residuals.
+- [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+  gives the population value of the correlation of two slopes if the fit
+  has them in another order than the model. Before, the value was blank.
 - Correlations in tables from
   [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
   never have leading zeros. They did if no value in the table was

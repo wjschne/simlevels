@@ -45,6 +45,8 @@
 <code><a href="../reference/apa_population.html">apa_population()</a></code> accepts a list of fitted models, and puts their estimates side by side next to the population values.</li>
 <li>
 <code><a href="../reference/apa_population.html">apa_population()</a></code> puts population values beside the estimates of models fit with <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme()</a></code>, including the autocorrelation of residuals.</li>
+<li>
+<code><a href="../reference/apa_population.html">apa_population()</a></code> gives the population value of the correlation of two slopes if the fit has them in another order than the model. Before, the value was blank.</li>
 <li>Correlations in tables from <code><a href="../reference/apa_population.html">apa_population()</a></code> never have leading zeros. They did if no value in the table was negative.</li>
 <li>Residuals can be autocorrelated, as is common in longitudinal data. <code>Y ~~ 9*Y + ar(.5)*Y</code> makes neighboring residuals correlate .5, and <code>ar(.5, time)</code> uses a time variable, for occasions that are not evenly spaced.</li>
 <li>
