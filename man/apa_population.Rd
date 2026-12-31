@@ -17,7 +17,8 @@ the name of an outcome for the values of its mixed model}
 
 \item{fit}{a model of \code{outcome} fit with \code{lme4::lmer()}, \code{nlme::lme()}, or \code{lm()}, or with
 \code{lme4::glmer()} or \code{glm()} if it is a binary or count variable. If
-\code{outcome} is \code{NULL}, it is the outcome of \code{fit}.}
+\code{outcome} is \code{NULL}, it is the outcome of \code{fit}. A list of models of the
+same outcome puts them side by side, with the names of the list as headings.}
 
 \item{labels}{named character vector of labels for variables and random
 slopes, such as \code{c(Consc = "Conscientiousness")}. By default, the random slope of
@@ -47,6 +48,12 @@ equations at a higher level. \code{apa7::apa_parameters(m)} gives the same table
 With \code{fit}, a column of population values is added to the table from
 \code{apa7::apa_parameters(fit)}, so \code{apa7::apa_note()} works. Terms of the fitted
 model that are not in the population model have no population value.
+
+If \code{fit} is a list, such as the same model fit to complete and incomplete
+data, the table has a column of estimates for each model. To add other
+columns or measures of fit, use the arguments of \code{apa7::apa_parameters()} for
+lists, such as \code{predictor_parameters = c("Coefficient", "SE")} or
+\code{performance_parameters = "R2"}.
 
 The effects on a binary or count outcome are on the scale of its link, such
 as log odds, and so are the estimates in apa7's column \emph{B}. Its columns of
@@ -85,5 +92,9 @@ apa_population(m, "Reading", labels = c(Consc = "Conscientiousness"))
 d <- sim_multilevel(m, n = list(class = 50, student = 10))
 fit <- lme4::lmer(get_formula(m, "Reading"), data = d)
 apa_population(m, fit = fit)
+
+# Beside the estimates of several models
+small <- lme4::lmer(get_formula(m, "Reading"), data = d[d$class <= 25, ])
+apa_population(m, fit = list("50 classes" = fit, "25 classes" = small))
 \dontshow{\}) # examplesIf}
 }

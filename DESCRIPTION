@@ -17,7 +17,7 @@ Imports:
     lavaan (>= 0.7-4),
     tibble
 Suggests: 
-    apa7 (>= 0.4.0),
+    apa7 (>= 0.4.0.9000),
     ggplot2,
     knitr,
     lme4,
@@ -27,6 +27,8 @@ Suggests:
     pbkrtest,
     quarto,
     testthat (>= 3.0.0)
+Remotes: 
+    wjschne/apa7
 VignetteBuilder: 
     quarto
 Config/testthat/edition: 3

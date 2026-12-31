@@ -51,6 +51,7 @@ None.
 - [x] **apa7:** `apa_population()`: tables of population values, alone or beside estimates, and an `apa_parameters()` method for `ml_model` (2026-12-30)
 - [x] `apa_population()` beside fits from `glmer()` and `glm()` (2026-12-31), on the scale of the link, as apa7's *B* is. A fit with another family or link is an error
 - [x] `apa_population()` beside fits from `nlme::lme()`, with the autocorrelation of residuals (2026-12-31)
+- [x] `apa_population()` beside a list of fits, side by side (2026-12-31). Used in the item-scores and missing-data vignettes
 - [x] Standardized coefficients (MOD-9) for models with fixed slopes: `standardized` in `ml_model()` (2026-12-31)
 - [x] Binary and count variables in standardized models, if they do not predict standardized variables (2026-12-31)
 - [x] Random slopes, products, and powers in standardized models (2026-12-31). Slopes keep the values that they are given, and intercepts are solved for so that means are 0
@@ -60,8 +61,10 @@ None.
 
 ## Later
 
-- [ ] **apa7, two gaps** (PKG-3, to fix in apa7): `apa_parameters()` warns that arguments of other packages' methods were ignored, so the options are in `apa_population()`; and other packages cannot supply a note, so `apa_note()` works only for tables with a `fit`
-- [ ] **apa7, tables of `lme()` fits** (PKG-3, to fix in apa7 or the parameters package, found 2026-12-31): with three or more random effects, correlations between two slopes are left out without a message; and without a random intercept, the first slope is called *Constant* in the correlations. `apa_population()` has the right values in the rows that are there, and will have the missing rows when apa7 does
+- [ ] Use `apa7::as_apa7_tbl()` in `apa_population()`, so that `apa_note()` works for tables without a `fit`, too. apa7 fixed both gaps on 2026-12-30 (c8b46535, after 0.4.0): it has `as_apa7_tbl(note = )`, and `apa_parameters()` no longer warns about arguments of other packages' methods, so `apa_parameters()` for `ml_model` can have the options of `apa_population()`
+- [ ] **apa7, tables of `lme()` fits** (PKG-3, found 2026-12-31; the cause is in parameters: [easystats/parameters#1389](https://github.com/easystats/parameters/issues/1389), [apa7#3](https://github.com/wjschne/apa7/issues/3)): with three or more random effects, correlations between two slopes are left out without a message; and without a random intercept, the first slope is called *Constant* in the correlations. `apa_population()` has the right values in the rows that are there, and will have the missing rows when apa7 does
+- [ ] Before the next release to CRAN: wait for apa7 after 0.4.0 to be there, and remove `Remotes` (PKG-1)
+- [ ] **apa7, `lm()` and `lmer()` fits side by side** (PKG-3, found 2026-12-31: [apa7#4](https://github.com/wjschne/apa7/issues/4)): their fixed effects are in separate rows, because only the mixed model has the heading *Fixed effects*
 - [ ] **ggdiagram:** draw an `ml_model`. *Blocked:* `ob_path_diagram()` stops at `level:` syntax. "Two-level lavaan models" is already in ggdiagram's priorities. It does draw `lmer()` fits with one grouping variable, which covers one outcome of a two-level model now.
 - [ ] More than two levels in diagrams (ggdiagram)
 - [x] **Binary and count outcomes** with their own equations, which can also be predictors at their own level: `family` in `ml_model()` (MOD-11, 2026-12-31). With 200 schools, `glmer()` overestimates a large effect on a rare outcome a little (-3.14 for -3), but not with 1,000 schools (`dev/checks/recovery.R`)

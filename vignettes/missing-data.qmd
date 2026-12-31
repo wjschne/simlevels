@@ -18,6 +18,7 @@ vignette: >
 #| label: setup
 #| include: false
 has_lme4 <- requireNamespace("lme4", quietly = TRUE)
+has_table_fit <- all(vapply(c("apa7", "lme4", "lmerTest", "pbkrtest"), requireNamespace, NA, quietly = TRUE))
 set.seed(2026)
 ```
 
@@ -89,19 +90,17 @@ We fit the same model to the complete data and to each incomplete data set. The 
 f <- get_formula(m, "Reading")
 f
 
-data_sets <- list(complete = d, MCAR = d_mcar, MAR = d_mar, MNAR = d_mnar)
-get_effects <- function(data, formula) {
-  lme4::fixef(lme4::lmer(formula, data = data))
-}
+data_sets <- list(Complete = d, MCAR = d_mcar, MAR = d_mar, MNAR = d_mnar)
+fits <- lapply(data_sets, \(x) lme4::lmer(f, data = x))
+```
 
-p <- get_parameters(m, "Reading")
-round(
-  cbind(
-    population = p$value[p$type == "fixed"],
-    sapply(data_sets, get_effects, formula = f)
-  ),
-  2
-)
+If `fit` is a list of models, `apa_population()` puts their estimates side by side, next to the population values:
+
+```{r}
+#| label: tbl-fits
+#| tbl-cap: "Estimates From Complete and Incomplete Data"
+#| eval: !expr has_table_fit
+apa_population(m, fit = fits)
 ```
 
 With MCAR and MAR data, the estimates are near the population values. There is less information, so they are less precise, but they are not biased. With MNAR data, they are biased. Because the best readers are often missing, the mean of reading is too low, and so are the effects of its predictors.
@@ -114,7 +113,7 @@ MAR data do not cause bias here because the model includes `Vocab`, which is wha
 #| label: means
 #| eval: !expr has_lme4
 get_mean <- function(data) {
-  unname(get_effects(data, Reading ~ 1 + (1 | class)))
+  unname(lme4::fixef(lme4::lmer(Reading ~ 1 + (1 | class), data = data)))
 }
 round(sapply(data_sets, get_mean), 2)
 ```
@@ -252,7 +251,7 @@ The percentage of people who are still in the study at each time:
 
 ```{r}
 #| label: remaining
-growth_sets <- list(complete = d_growth, MAR = growth_mar, MNAR = growth_mnar)
+growth_sets <- list(Complete = d_growth, MAR = growth_mar, MNAR = growth_mnar)
 remaining <- sapply(growth_sets, \(x) tapply(!is.na(x$Score), x$time, mean))
 round(100 * remaining)
 ```
@@ -271,14 +270,14 @@ In both incomplete data sets, the observed means go up too fast, because the peo
 #| label: growth-fits
 #| eval: !expr has_lme4
 f_growth <- get_formula(growth, "Score")
-p_growth <- get_parameters(growth, "Score")
-round(
-  cbind(
-    population = p_growth$value[p_growth$type == "fixed"],
-    sapply(growth_sets, get_effects, formula = f_growth)
-  ),
-  2
-)
+growth_fits <- lapply(growth_sets, \(x) lme4::lmer(f_growth, data = x))
+```
+
+```{r}
+#| label: tbl-growth-fits
+#| tbl-cap: "Estimates of Growth With and Without Dropout"
+#| eval: !expr has_table_fit
+apa_population(growth, fit = growth_fits)
 ```
 
 With MAR dropout, the estimated growth is near the population value of 2, even though the observed means are misleading. The model uses each person's earlier scores, and those are what dropout depends on. With MNAR dropout, the model overestimates growth.

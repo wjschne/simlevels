@@ -17,6 +17,7 @@ vignette: >
 ```{r}
 #| label: setup
 #| include: false
+has_table_fit <- all(vapply(c("mirt", "apa7", "lme4", "lmerTest", "pbkrtest"), requireNamespace, NA, quietly = TRUE))
 has_packages <- all(vapply(c("mirt", "lme4"), requireNamespace, NA, quietly = TRUE))
 knitr::opts_chunk$set(eval = has_packages)
 set.seed(2026)
@@ -133,20 +134,19 @@ We fit the same model twice: once to the true abilities, which only a simulation
 #| label: fit
 f <- get_formula(m, "Reading")
 f
-get_estimates <- function(data) {
-  fit <- lme4::lmer(f, data = data)
-  c(lme4::fixef(fit), as.data.frame(lme4::VarCorr(fit))$vcov)
-}
-
-p <- get_parameters(m, "Reading")
-results <- data.frame(
-  term = c("Intercept", "Vocab", "Consc", "Class variance", "Residual variance"),
-  population = p$value,
-  true_abilities = round(get_estimates(d), 2),
-  scores_8_items = round(get_estimates(d_scores), 2),
-  row.names = NULL
+fits <- list(
+  "True abilities" = lme4::lmer(f, data = d),
+  "8 items" = lme4::lmer(f, data = d_scores)
 )
-results
+```
+
+`apa_population()` puts the estimates side by side, next to the population values:
+
+```{r}
+#| label: tbl-fits
+#| tbl-cap: "Estimates From True Abilities and Test Scores"
+#| eval: !expr has_table_fit
+apa_population(m, fit = fits)
 ```
 
 With the true abilities, the estimates are near the population values. With the scores, the effect of vocabulary is too small, even though the scores are highly correlated with the abilities.
@@ -155,21 +155,24 @@ Which scores cause the problem? To find out, we can replace one variable at a ti
 
 ```{r}
 #| label: one-at-a-time
+get_effect <- function(data) {
+  lme4::fixef(lme4::lmer(f, data = data))[["Vocab"]]
+}
 vocab_only <- reading_only <- d
 vocab_only$Vocab <- d_scores$Vocab
 reading_only$Reading <- d_scores$Reading
 round(
   c(
-    true_abilities = get_estimates(d)[["Vocab"]],
-    vocab_scores = get_estimates(vocab_only)[["Vocab"]],
-    reading_scores = get_estimates(reading_only)[["Vocab"]],
-    both = get_estimates(d_scores)[["Vocab"]]
+    true_abilities = get_effect(d),
+    vocab_scores = get_effect(vocab_only),
+    reading_scores = get_effect(reading_only),
+    both = get_effect(d_scores)
   ),
   2
 )
 ```
 
-Most of the bias comes from the *reading* scores. EAP scores are pulled toward the mean, more so for short tests, so they vary less than the abilities do. Effects on an outcome with less variability are smaller. The effect of `Consc` and the variances shrink for the same reason.
+Most of the bias comes from the *reading* scores. EAP scores are pulled toward the mean, more so for short tests, so they vary less than the abilities do. Effects on an outcome with less variability are smaller. The effect of `Consc` and the standard deviations shrink for the same reason.
 
 The vocabulary scores are pulled toward the mean, too, but for a predictor, this nearly makes up for the measurement error. That is a property of EAP scores, not of scores in general. With sum scores, for example, measurement error in a predictor makes its effect smaller.
 
@@ -182,8 +185,14 @@ Longer tests have less measurement error. Here are the same students with tests 
 d_long <- d
 d_long$Reading <- score_test(make_items(d$Reading, k = 30))
 d_long$Vocab <- score_test(make_items(d$Vocab, k = 30))
-results$scores_30_items <- round(get_estimates(d_long), 2)
-results
+fits[["30 items"]] <- lme4::lmer(f, data = d_long)
+```
+
+```{r}
+#| label: tbl-longer
+#| tbl-cap: "Estimates From Shorter and Longer Tests"
+#| eval: !expr has_table_fit
+apa_population(m, fit = fits)
 ```
 
 The effect of vocabulary is closer to its population value of .4.

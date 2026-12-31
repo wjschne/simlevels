@@ -104,13 +104,13 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 
 **DESC-2: Formulas have every lower-order term** of an interaction or power, even those that are 0 in the model. Their population values are listed as 0.
 
-**DESC-4: Tables show *SD*s and correlations**, as apa7 does, although models and `get_parameters()` have variances and covariances. An autocorrelation is put beside an estimate only if both are about the same distances: the order of the rows, or the same time variable. Slopes are labeled by their predictors (*Vocab slope*). Population values are put beside estimates only if the family and link of the fit are those of the model, because otherwise they would have different scales.
+**DESC-4: Tables show *SD*s and correlations**, as apa7 does, although models and `get_parameters()` have variances and covariances. A list of fits is side by side, with only *B* unless more is asked for, because the table is for comparing estimates. An autocorrelation is put beside an estimate only if both are about the same distances: the order of the rows, or the same time variable. Slopes are labeled by their predictors (*Vocab slope*). Population values are put beside estimates only if the family and link of the fit are those of the model, because otherwise they would have different scales.
 
 **DESC-3: LaTeX notation:** subscripts *i*, *j*, *k*... from the lowest level; random intercepts *b*, random effects *u*, residuals *e*, and true cluster means *mu*, with the variable's name in the subscript before the letters. Another unit of the same cluster has a prime (*i*′). Superscripts are only powers. With `numbered = TRUE`, the outcome's coefficients are *beta* and its random effects *u*, with a number for each level above the outcome's: 0 for an intercept, and 1, 2, ... for the random slopes of an equation. That needs one outcome, because numbers do not say whose they are. Combined equations with more than five terms have the random effects and residual on a second line.
 
 ## Working with other packages
 
-**PKG-1: ggdiagram, apa7, lme4, mirt, and nlme are in Suggests.** Simulating must not need them.
+**PKG-1: ggdiagram, apa7, lme4, mirt, and nlme are in Suggests.** Simulating must not need them. `Remotes` in `DESCRIPTION` has the development version of apa7, for a list of fits. CRAN does not allow `Remotes`, so remove it when that version of apa7 is on CRAN.
 
 **PKG-2: Functions return numbers, not formatted text,** except `apa_population()`. apa7 does the formatting and ggdiagram the drawing.
 

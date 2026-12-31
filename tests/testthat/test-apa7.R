@@ -128,6 +128,52 @@ test_that("lme() fits with nested groups work", {
   expect_equal(value_of(x, "Residual"), "5.00")
 })
 
+test_that("population values are beside a list of fits", {
+  skip_if_not_installed("lme4")
+  skip_if_not_installed("lmerTest")
+  skip_if_not_installed("pbkrtest")
+  m <- quiet(example_models$three_levels)
+  set.seed(1)
+  d <- no_singular(suppressMessages(sim_multilevel(m, list(school = 20, class = 4, student = 8), errors = FALSE)))
+  d$Extra <- rnorm(nrow(d))
+  lmer <- \(...) suppressMessages(suppressWarnings(lme4::lmer(..., data = d)))
+  small <- lmer(Skill ~ Extra + Practice + (1 | school))
+  large <- lmer(Skill ~ Consc * Practice + (1 + Practice | class) + (1 | school))
+  fits <- list(Small = small, Large = large)
+  x <- apa_population(m, fit = fits)
+  theirs <- apa7::apa_parameters(fits, models = "columns", predictor_parameters = "Coefficient", performance_parameters = NULL)
+  expect_equal(as.data.frame(x)[names(x) != "Population"], as.data.frame(theirs), ignore_attr = TRUE)
+  expect_equal(apa7::apa_note(x), apa7::apa_note(theirs))
+  expect_named(x, c("Variable", "Population", "Small_*B*", "Large_*B*"))
+  # Each value is the one beside the model alone, in the row of its estimate
+  estimate <- \(d, column) paste(label_paths(d$Variable), plain(d$Population), plain(d[[column]]))[nzchar(plain(d[[column]]))]
+  for (i in names(fits)) {
+    alone <- apa_population(m, fit = fits[[i]])
+    expect_setequal(estimate(x, paste0(i, "_*B*")), estimate(alone, "*B*"))
+  }
+  expect_equal(value_of(x, "Extra"), "")
+  expect_equal(value_of(x, "Consc \u00d7 Practice"), "1.50")
+  # The order of the models and other columns do not matter
+  y <- apa_population(m, fit = rev(fits), predictor_parameters = c("Coefficient", "SE"), performance_parameters = "R2")
+  expect_true("Large_*SE*" %in% names(y))
+  both <- \(d) stats::setNames(plain(d$Population), label_paths(d$Variable))
+  expect_equal(both(y)[names(both(x))], both(x))
+  expect_match(names(apa_population(m, fit = unname(fits)))[3], "Model 1")
+  expect_true("Diligence" %in% plain(apa_population(m, fit = fits, labels = c(Consc = "Diligence"))$Variable))
+  # Models fit in a function, whose data cannot be found later
+  f <- get_formula(m, "Skill")
+  inside <- lapply(list(A = d, B = d[d$school <= 12, ]), \(hidden) suppressMessages(suppressWarnings(lme4::lmer(f, data = hidden))))
+  expect_equal(value_of(apa_population(m, fit = inside), "Consc"), "3.00")
+  # lm() fits have no headings
+  y <- apa_population(m, fit = list(large, lm(Skill ~ Practice, d)))
+  expect_equal(utils::tail(plain(y$Population), 2), c("50.00", "5.00"))
+  expect_error(apa_population(m, fit = list()), "empty")
+  expect_error(apa_population(m, fit = list(large, 1)), "or a list of them")
+  expect_error(apa_population(m, fit = list(large, lm(Practice ~ 1, d))), "outcome of `fit` is Practice")
+  expect_error(apa_population(m, fit = fits, models = "rows"), "side by side")
+  expect_error(apa_population(m, fit = fits, random_scale = "variance"), "standard deviations")
+})
+
 test_that("lm() fits work", {
   m <- quiet(example_models$path)
   set.seed(1)

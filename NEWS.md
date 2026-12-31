@@ -1,5 +1,6 @@
 # simlevels (development version)
 
+- `apa_population()` accepts a list of fitted models, and puts their estimates side by side next to the population values.
 - `apa_population()` puts population values beside the estimates of models fit with `nlme::lme()`, including the autocorrelation of residuals.
 - Correlations in tables from `apa_population()` never have leading zeros. They did if no value in the table was negative.
 - Residuals can be autocorrelated, as is common in longitudinal data. `Y ~~ 9*Y + ar(.5)*Y` makes neighboring residuals correlate .5, and `ar(.5, time)` uses a time variable, for occasions that are not evenly spaced.

@@ -20,6 +20,12 @@
 #' `apa7::apa_parameters(fit)`, so `apa7::apa_note()` works. Terms of the fitted
 #' model that are not in the population model have no population value.
 #'
+#' If `fit` is a list, such as the same model fit to complete and incomplete
+#' data, the table has a column of estimates for each model. To add other
+#' columns or measures of fit, use the arguments of `apa7::apa_parameters()` for
+#' lists, such as `predictor_parameters = c("Coefficient", "SE")` or
+#' `performance_parameters = "R2"`.
+#'
 #' The effects on a binary or count outcome are on the scale of its link, such
 #' as log odds, and so are the estimates in apa7's column *B*. Its columns of
 #' odds ratios (*OR*) and incidence rate ratios (*IRR*) are for the estimates
@@ -37,7 +43,8 @@
 #' @inheritParams get_parameters
 #' @param fit a model of `outcome` fit with `lme4::lmer()`, `nlme::lme()`, or `lm()`, or with
 #'   `lme4::glmer()` or `glm()` if it is a binary or count variable. If
-#'   `outcome` is `NULL`, it is the outcome of `fit`.
+#'   `outcome` is `NULL`, it is the outcome of `fit`. A list of models of the
+#'   same outcome puts them side by side, with the names of the list as headings.
 #' @param labels named character vector of labels for variables and random
 #'   slopes, such as `c(Consc = "Conscientiousness")`. By default, the random slope of
 #'   `Vocab` is labeled *Vocab slope*.
@@ -69,6 +76,10 @@
 #' d <- sim_multilevel(m, n = list(class = 50, student = 10))
 #' fit <- lme4::lmer(get_formula(m, "Reading"), data = d)
 #' apa_population(m, fit = fit)
+#'
+#' # Beside the estimates of several models
+#' small <- lme4::lmer(get_formula(m, "Reading"), data = d[d$class <= 25, ])
+#' apa_population(m, fit = list("50 classes" = fit, "25 classes" = small))
 apa_population <- function(m, outcome = NULL, fit = NULL, labels = NULL, ...) {
   if (!requireNamespace("apa7", quietly = TRUE)) {
     stop_model("Tables need the apa7 package: `install.packages(\"apa7\")`.")
@@ -77,6 +88,8 @@ apa_population <- function(m, outcome = NULL, fit = NULL, labels = NULL, ...) {
   if (!is.null(labels) && (!is.character(labels) || is.null(names(labels)) || !all(nzchar(names(labels))))) {
     stop_model("`labels` must be a named character vector, such as `c(Consc = \"Conscientiousness\")`.")
   }
+  # A fitted model may be a list, too, but it has a class
+  if (is.list(fit) && !is.object(fit)) return(population_beside_list(m, outcome, fit, labels, ...))
   if (!is.null(fit)) return(population_beside(m, outcome, fit, labels, ...))
   if (...length()) stop_model("Arguments in `...` are used only with `fit`.")
   label <- make_labeller(m, labels)
@@ -186,7 +199,7 @@ population_beside <- function(m, outcome, fit, labels, ...) {
   is_lme <- inherits(fit, "lme") && !inherits(fit, "glmmPQL")
   is_mixed <- inherits(fit, c("lmerMod", "glmerMod"))
   if (!is_mixed && !is_lme && !identical(class(fit), "lm") && !identical(class(fit), c("glm", "lm"))) {
-    stop_model("`fit` must be a model from `lme4::lmer()`, `lme4::glmer()`, `nlme::lme()`, `lm()`, or `glm()`.")
+    stop_model("`fit` must be a model from `lme4::lmer()`, `lme4::glmer()`, `nlme::lme()`, `lm()`, or `glm()`, or a list of them.")
   }
   if (identical(list(...)$random_scale, "variance")) {
     stop_model("Population values are standard deviations, so `random_scale` cannot be \"variance\".")
@@ -237,6 +250,62 @@ population_beside <- function(m, outcome, fit, labels, ...) {
   }
   population <- rep("", nrow(out))
   population[rows] <- ifelse(is.na(values), "", values)
+  add_population(out, population)
+}
+
+# The same for a list of models, side by side. The population values are those
+# beside each model alone, found by their labels and the headings above them.
+population_beside_list <- function(m, outcome, fits, labels, ...) {
+  if (!length(fits)) stop_model("`fit` is an empty list.")
+  if (!"models" %in% names(formals(utils::getS3method("apa_parameters", "list", envir = asNamespace("apa7"))))) {
+    stop_model("A list of models needs a version of apa7 after 0.4.0: `remotes::install_github(\"wjschne/apa7\")`.")
+  }
+  dots <- list(...)
+  if (identical(dots$models, "rows")) {
+    stop_model("Population values are beside models that are side by side, so `models` cannot be \"rows\".")
+  }
+  # These change the rows of a table of one model
+  same_rows <- dots[names(dots) %in% c("effect_headings", "random", "random_scale", "column_formats")]
+  alone <- lapply(fits, function(fit) {
+    x <- do.call(population_beside, c(list(m, outcome, fit, labels, predictor_parameters = "Coefficient", ci_method = "wald"), same_rows))
+    # Later fits must have the same outcome
+    if (is.null(outcome)) outcome <<- all.vars(stats::formula(fit)[[2]])
+    data.frame(path = label_paths(x[[1]]), value = trim_spaces(x$Population))
+  })
+  alone <- do.call(rbind, alone)
+
+  defaults <- list(models = "columns", predictor_parameters = "Coefficient", performance_parameters = NULL)
+  # Other degrees of freedom need a refit, which fails if the data were in a
+  # function, as in lapply(). Tables without tests do not need them.
+  if (all(dots$predictor_parameters %in% c("Coefficient", "SE"))) defaults$ci_method <- "wald"
+  terms <- unique(unlist(lapply(fits, \(fit) all.vars(stats::formula(fit)))))
+  out <- do.call(apa7::apa_parameters, c(
+    list(fits, labels = labels[names(labels) %in% terms]),
+    dots,
+    defaults[!names(defaults) %in% names(dots)]
+  ))
+  paths <- label_paths(out[[1]])
+  if (!all(alone$path %in% paths)) {
+    stop_model("The rows of the table do not match those of each model, so population values cannot be added.")
+  }
+  values <- alone$value[match(paths, alone$path)]
+  add_population(out, ifelse(is.na(values), "", values))
+}
+
+# Each label with the headings above it, because labels are repeated: "Constant"
+# is a fixed effect, and a random effect of each cluster
+label_paths <- function(x) {
+  x <- as.character(x)
+  depth <- nchar(sub("^(\u2003*).*$", "\\1", x)) + 1L
+  above <- character()
+  vapply(seq_along(x), function(i) {
+    above <<- c(above[seq_len(min(depth[i] - 1L, length(above)))], trim_spaces(x[i]))
+    paste(above, collapse = "\n")
+  }, "")
+}
+
+# Puts the population values after the labels of apa7's table
+add_population <- function(out, population) {
   population <- align_values(population)
   kept <- attributes(out)
   out <- tibble::add_column(out, Population = population, .after = 1)
