@@ -96,7 +96,8 @@ effect.
 \strong{Standardized models.} The residual variances that give every variable a
 total variance of 1 depend on \code{center}. They are solved for again if
 \code{center = TRUE}, so they can differ from those in the model, which are for
-\code{center = FALSE}. \code{values} cannot be used with a standardized model.
+\code{center = FALSE}. Variables in \code{values} must be named in the \code{supplied}
+argument of \code{\link[=ml_model]{ml_model()}}, because the variances depend on them.
 
 \strong{Singular fits.} A mixed model has a singular fit if an estimated variance
 of a random effect is 0, or if random effects are estimated to be perfectly

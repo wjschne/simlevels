@@ -193,7 +193,60 @@ test_that("arguments are checked", {
   m <- std(text)
   expect_identical(ml_model(m), m)
   expect_identical(ml_model(m, standardized = TRUE), m)
-  expect_error(sim(m, list(class = 5, student = 4), values = list(X = 1:4)), "standardized model")
+  expect_error(sim(m, list(class = 5, student = 4), values = list(X = 1:4)), "Add it to `supplied`")
+})
+
+growth_std <- "
+level: occasion
+  Stress ~ .2*time
+  Y ~ rv('s')*time + .3*Stress + .1*Stress:time
+level: person
+  Y ~ .5*group + .2*Trait
+  s ~ .3*1 + .1*group
+  Y ~~ .4*Y + cor(.3)*s
+  s ~~ .04*s
+  Stress ~~ .25*Stress"
+
+test_that("variances are 1 when supplied values are 0", {
+  m <- std(growth_std, supplied = c("time", "group"))
+  # The times, groups, and slopes do not add to the variance at time 0
+  expect_equal(m$cov$occasion["Y", "Y"], 1 - .3^2 - .2^2 - .4)
+  expect_equal(m$cov$occasion["Stress", "Stress"], .75)
+  expect_equal(m$cov$person["Trait", "Trait"], 1)
+  expect_equal(m$cov$person["Y", "s"], .3 * sqrt(.4 * .04))
+  expect_true(all(m$cov$occasion["time", ] == 0))
+  expect_true(all(m$cov$person[c("time", "group"), ] == 0))
+  expect_false(any(c("time", "group") %in% m$assumed$name))
+  # No intercept is needed
+  expect_false(any(lengths(m$terms$vars) == 0 & m$terms$outcome != "s"))
+  # Powers of supplied values do not need one either, but those of others do
+  p <- std("level: a\nY ~ .3*time:time + .2*X:X + .4*X:time", supplied = "time")
+  expect_equal(p$terms$value[lengths(p$terms$vars) == 0], -.2)
+  expect_equal(p$cov$a["Y", "Y"], 1 - 2 * .2^2)
+})
+
+test_that("standardized models with supplied values follow their equations", {
+  m <- std(growth_std, supplied = c("time", "group"))
+  v <- list(time = 0:3, group = \(k) rep_len(0:1, k))
+  set.seed(1)
+  d <- sim(m, list(person = 20, occasion = 4), values = v)
+  expect_equal(d$time, rep(0:3, 20))
+  expect_equal(d$s, .3 + .1 * d$group + d$u_s_person)
+  expect_equal(d$Stress, .2 * d$time + d$u_Stress_person + d$e_Stress)
+  expect_equal(d$Y, .5 * d$group + .2 * d$Trait + d$u_Y_person + d$s * d$time + .3 * d$Stress + .1 * d$Stress * d$time + d$e_Y)
+})
+
+test_that("centered standardized models can have supplied values", {
+  text <- two("Y ~ .3*X + .5*time", "Y ~ .6*X\nX ~~ .2*X")
+  m <- read_model(text, standardized = TRUE, center = TRUE, supplied = "time")
+  expect_equal(m$cov$student["Y", "Y"], 1 - .3^2 * .8 - .6^2 * .2)
+  d <- sim(std(text, supplied = "time"), list(class = 5, student = 3), values = list(time = 0:2), center = TRUE)
+  expect_equal(d$Y, .3 * d$e_X + .5 * d$time + .6 * d$u_X_class + d$e_Y)
+})
+
+test_that("the condition of the variances is announced", {
+  expect_snapshot(m <- ml_model(growth_std, standardized = TRUE, supplied = c("time", "group")))
+  expect_snapshot(print(m))
 })
 
 test_that("the variances are announced and printed", {

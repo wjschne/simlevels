@@ -110,6 +110,7 @@ get_parameters <- function(m, outcome = NULL) {
     # Binary and count variables have none at their own level
     at_home <- v %in% m$variables$name[m$variables$level == l]
     keep <- diag(s) > 0 | !(v %in% m$assumed$name[m$assumed$level == l] | (at_home & v %in% m$family$name))
+    keep <- keep & !v %in% m$supplied
     rbind(
       data.frame(
         level = rep(l, nrow(eq)),

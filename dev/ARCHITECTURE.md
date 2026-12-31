@@ -49,6 +49,7 @@ An `ml_model` holds what the text said, so every later step reads the same table
 - `assumed`: the variances that were not specified
 - `family`: one row per binary or count variable, with its family and link
 - `standardized`: whether the residual variances were solved for (MOD-9)
+- `supplied`: names of the variables whose values will be supplied, which have no variances in `cov` (MOD-10)
 - `text`: the original syntax
 
 ## Sizes

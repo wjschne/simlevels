@@ -1,9 +1,10 @@
 # Standardized models ----
 
-# Names of the variables with a total variance of 1: all but binary and count
-# variables, cluster sizes, and random slopes
-standardized_names <- function(variables, discrete) {
-  setdiff(variables$name[variables$type == "variable"], discrete)
+# Names of the variables with a total variance of 1: all but cluster sizes,
+# random slopes, and variables on their own scale, which are binary and count
+# variables and those with supplied values
+standardized_names <- function(variables, own_scale) {
+  setdiff(variables$name[variables$type == "variable"], own_scale)
 }
 
 # Random slopes in the equations of standardized variables, and in the
@@ -20,8 +21,8 @@ their_slopes <- function(outcome, slope, standardized) {
 # What cannot be standardized yet, and what cannot be specified (MOD-9). The
 # equations of binary and count variables can have anything, because no
 # standardized variable depends on them.
-check_standardized <- function(terms, variables, levels, discrete) {
-  v <- standardized_names(variables, discrete)
+check_standardized <- function(terms, variables, levels, discrete, supplied = character()) {
+  v <- standardized_names(variables, c(discrete, supplied))
   stop_unsupported <- function(...) stop_model("With `standardized = TRUE`, ", ...)
   paths <- terms[terms$type == "path", ]
   sizes <- variables$name[variables$type == "size"]
@@ -50,7 +51,8 @@ check_standardized <- function(terms, variables, levels, discrete) {
 
 # Solves for the residual variance of each variable at the level where it
 # belongs, so that its total variance is 1, and for its intercept, so that its
-# mean is 0. `is_cor` has a matrix for each level that says which covariances
+# mean is 0. That is so when supplied values are 0: they have no residuals, so
+# they add nothing to either. `is_cor` has a matrix for each level that says which covariances
 # were given as correlations.
 standardize <- function(m, is_cor, center = FALSE) {
   home <- home_levels(m)
@@ -91,7 +93,7 @@ standardize <- function(m, is_cor, center = FALSE) {
 # Standardized variables, each after those that it depends on. There are no
 # feedback loops, because check_loops() has refused them.
 causes_first <- function(m) {
-  left <- standardized_names(m$variables, m$family$name)
+  left <- standardized_names(m$variables, c(m$family$name, m$supplied))
   causes <- lapply(stats::setNames(nm = left), function(q) {
     equations <- m$terms$outcome %in% c(q, their_slopes(m$terms$outcome, m$terms$slope, q))
     setdiff(unlist(m$terms$vars[equations]), q)
@@ -134,13 +136,15 @@ check_solved <- function(s, level) {
 }
 
 announce_solved <- function(m) {
-  home <- home_levels(m)[standardized_names(m$variables, m$family$name)]
+  home <- home_levels(m)[standardized_names(m$variables, c(m$family$name, m$supplied))]
   if (!length(home)) return(invisible())
   lines <- vapply(sort(unique(home)), function(l) {
     v <- names(home)[home == l]
     paste0("  at the ", m$levels[l], " level: ", paste(v, "=", format_number(diag(m$cov[[l]])[v]), collapse = ", "))
   }, "")
-  message("Residual variances that give ", if (nrow(m$family)) "normal variables" else "every variable", " a total variance of 1:\n", paste(lines, collapse = "\n"))
+  when <- if (length(m$supplied)) paste0(" when ", paste(m$supplied, collapse = " and "), if (length(m$supplied) == 1) " is" else " are", " 0")
+  message("Residual variances that give ", if (nrow(m$family) || length(m$supplied)) "normal variables" else "every variable",
+          " a total variance of 1", when, ":\n", paste(lines, collapse = "\n"))
   i <- which(lengths(m$terms$vars) == 0 & m$terms$value != 0 & m$terms$outcome %in% names(home))
   if (length(i)) {
     message("Intercepts that give them a mean of 0:\n  at the ", m$terms$level[i[1]], " level: ",

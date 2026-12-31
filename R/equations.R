@@ -88,7 +88,7 @@ knit_print.ml_equations <- function(x, ...) {
 level_equations <- function(m, notation) {
   out <- character()
   for (l in seq_along(m$levels)) {
-    here <- Filter(\(q) !notation$own(q), notation$here[[l]])
+    here <- Filter(\(q) !notation$own(q) && !q %in% m$supplied, notation$here[[l]])
     out <- c(
       out,
       paste0("&\\textbf{Level ", l, ": ", latex_text(m$levels[l]), "}"),
@@ -117,7 +117,7 @@ level_equations <- function(m, notation) {
 
 combined_equations <- function(m, notation) {
   variables <- m$variables$name[m$variables$type == "variable"]
-  variables <- Filter(\(v) !notation$own(v), variables)
+  variables <- Filter(\(v) !notation$own(v) && !v %in% m$supplied, variables)
   equations <- vapply(variables, function(v) {
     parts <- expand_outcome(m, v)
     # Intercept first, then main effects, then products. The residual goes last.
@@ -169,7 +169,7 @@ make_notation <- function(m, numbered = FALSE) {
     !q %in% quantities$name[is_slope] && !any(m$terms$outcome == q) && !length(above(q, home[[q]])) &&
       m$cov[[home[[q]]]][q, q] > 0
   }
-  digits <- if (numbered) coefficient_digits(m, quantities$name[!is_slope & !vapply(quantities$name, own, NA)])
+  digits <- if (numbered) coefficient_digits(m, setdiff(quantities$name[!is_slope & !vapply(quantities$name, own, NA)], m$supplied))
   # Symbols of the numbered outcome and its slopes, which have no digits at the
   # level where the outcome belongs
   number <- \(symbol, q, l) paste0(symbol, "_{", digits(q, l), index(l), "}")

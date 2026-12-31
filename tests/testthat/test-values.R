@@ -96,3 +96,46 @@ test_that("problems with `values` are refused", {
   refuse(list(time = 0:3), "has a variance at the occasion level", own("time ~~ 2*time"))
   refuse(list(time = 0:3), "has a covariance with `Z`", own("time ~~ .2*Z"))
 })
+
+test_that("variables can be declared as supplied", {
+  text <- two("Y ~ 2*X + 1*Z", "Y ~ 1*C\nY ~~ 1*Y")
+  n <- list(class = 4, student = 3)
+  v <- list(X = 1:3, C = 1:4)
+  m <- quiet(text, supplied = c("C", "X"))
+  expect_equal(m$supplied, c("C", "X"))
+  # Only what the model says and prints is different
+  set.seed(1); a <- sim(m, n, values = v)
+  set.seed(1); b <- sim(quiet(text), n, values = v)
+  expect_identical(a, b)
+  expect_equal(get_formula(m, "Y"), get_formula(quiet(text), "Y"))
+  expect_equal(get_parameters(m, "Y"), get_parameters(quiet(text), "Y"))
+  expect_false(any(c("X", "C") %in% get_parameters(m)$outcome))
+  expect_true("X" %in% get_parameters(quiet(text))$outcome)
+  expect_message(ml_model(text, supplied = c("C", "X")), "student level: Y, Z\n", fixed = TRUE)
+  for (combined in c(TRUE, FALSE)) {
+    expect_no_match(as.character(get_equations(m, combined)), "\\text{X}_{ij} &", fixed = TRUE)
+    expect_match(as.character(get_equations(quiet(text), combined)), "\\text{X}_{ij} &", fixed = TRUE)
+  }
+})
+
+test_that("problems with `supplied` are refused", {
+  refuse <- function(x, message, text = two("Y ~ rv('s')*X", "s ~ 1*n_student"), ...) {
+    expect_error(quiet(text, supplied = x, ...), message)
+  }
+  refuse(1, "must have the names of variables")
+  refuse(c("X", "X"), "must have the names of variables")
+  refuse(list(X = 1), "must have the names of variables")
+  refuse("Q", "`Q` is not a variable")
+  refuse("s", "is a random slope")
+  refuse("n_student", "is a cluster size")
+  refuse("Y", "`Y` has an equation")
+  refuse("X", "has a variance at the student level", two("Y ~ 1*X\nX ~~ 2*X"))
+  refuse("X", "has a covariance with `Z`", two("Y ~ 1*X + 1*Z\nX ~~ .2*Z"))
+  refuse("X", "has a family", two("Y ~ 1*X"), family = list(X = binomial))
+  refuse("X", "true class mean of `X`", two("Y ~ 1*X", "Y ~ 1*X"))
+  m <- quiet(two("Y ~ 1*X"), supplied = "X")
+  expect_error(sim(m, list(class = 2, student = 3)), "needs an entry for it")
+  expect_error(sim(m, list(class = 2, student = 3), values = list(X = 1:3, Y = 1:3)), "`Y` has an equation")
+  expect_error(sim(m, list(class = 2, student = 3), values = list(Q = 1:3)), "needs an entry for it")
+  expect_error(ml_model(m, supplied = "X"), "already an `ml_model`")
+})

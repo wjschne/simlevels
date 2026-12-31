@@ -1,17 +1,20 @@
 # Evidence for MOD-9: does every variable in a standardized model have a mean of
 # 0 and a total variance of 1? Not part of the package. Usage, from the package
 # folder: Rscript dev/checks/standardized.R <random models>
+# With supplied values, the means and variances are those of units whose supplied
+# values are all 0.
 pkgload::load_all(quiet = TRUE)
 reps <- as.integer(c(commandArgs(TRUE), 60)[1])
 
 # Means and variances of the simulated variables over the units of each one's own
 # level, with a z that takes the clusters into account: each data set is one of 10
-check <- function(text, center, sizes) {
-  m <- if (center) read_model(text, standardized = TRUE, center = TRUE) else suppressMessages(ml_model(text, standardized = TRUE))
-  v <- standardized_names(m$variables, m$family$name)
+check <- function(text, center, sizes, values = NULL) {
+  m <- read_model(text, standardized = TRUE, center = center, supplied = names(values))
+  v <- standardized_names(m$variables, c(m$family$name, m$supplied))
   home <- home_levels(m)[v]
   one <- function(i) {
-    d <- suppressWarnings(sim_multilevel(m, sizes, errors = FALSE, center = center))
+    d <- suppressWarnings(sim_multilevel(m, sizes, values = values, errors = FALSE, center = center))
+    for (x in names(values)) d <- d[d[[x]] == 0, ]
     vapply(v, \(x) {
       y <- if (home[[x]] == 1) d[[x]] else d[[x]][!duplicated(d[[m$levels[home[[x]]]]])]
       c(mean(y), mean(y^2))
@@ -86,6 +89,35 @@ set.seed(1)
 for (i in names(models)) for (center in c(FALSE, TRUE)) {
   cat("\n", i, if (center) " (centered)", ":\n", sep = "")
   x <- check(models[[i]], center, n[[1 + grepl("school", models[[i]])]])
+  print(cbind(x[1], round(x[-1], 3)), row.names = FALSE)
+}
+
+growth <- list(
+  "growth, with a mediator that depends on time" = "
+    level: occasion
+      Stress ~ .2*time
+      Y ~ rv('s')*time + .3*Stress + .1*Stress:time + .1*Stress:Stress
+    level: person
+      Y ~ .5*group + .2*Trait
+      s ~ .3*1 + .1*group + .2*Trait
+      Y ~~ .4*Y + cor(.3)*s
+      s ~~ .04*s
+      Stress ~~ .25*Stress",
+  "growth, with a random slope of a covariate" = "
+    level: occasion
+      Y ~ rv('s')*time + rv('r')*Stress
+    level: person
+      Y ~ .5*group + .2*Stress
+      s ~ .3*1 + .1*group
+      r ~ .2*1 + .2*group + .1*Trait
+      r ~~ .05*r + cor(.4)*Y
+      Y ~~ .3*Y
+      s ~~ .04*s
+      Stress ~~ .25*Stress + cor(.3)*Trait"
+)
+for (i in names(growth)) for (center in c(FALSE, if (!grepl("depends", i)) TRUE)) {
+  cat("\n", i, if (center) " (centered)", ":\n", sep = "")
+  x <- check(growth[[i]], center, list(person = 6000, occasion = 5), list(time = c(-1, 0, 0, 1, 2), group = \(k) rep_len(0:1, k)))
   print(cbind(x[1], round(x[-1], 3)), row.names = FALSE)
 }
 

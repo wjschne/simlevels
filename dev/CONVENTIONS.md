@@ -48,14 +48,15 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 - Residual variances at higher levels are set by the user, and are 0 if omitted.
 - The intercept is solved for too, so setting one other than 0 is an error. It is at the highest level, and is left out if it is 0. Products, powers, and predictors that affect both a slope and its predictor make it differ from 0.
 - The mean and variance of a random slope are as given, not solved for.
-- Cluster sizes and binary and count variables cannot predict standardized variables or their slopes for now. Supplied values are errors anywhere.
+- Cluster sizes and binary and count variables cannot predict standardized variables or their slopes for now.
+- With supplied values, the mean is 0 and the variance is 1 when all of them are 0 (e.g., at time 0 in the control group), so the solution does not depend on which values are supplied. They must be named in `supplied` in `ml_model()`, because the variances are solved for before `sim_multilevel()` has the values. The alternative, a variance of 1 over all the values, would make the residual variance change with the times and group sizes (decided 2026-12-31).
 - Binary and count variables are not standardized, and their equations can have anything, because nothing standardized depends on them.
 - `cor()` stays a correlation of residuals, and a covariance stays a covariance, whatever the variances turn out to be.
 - If a variable's effects and higher-level variances exceed 1, the error names the variable and the excess.
 - The solution depends on `center`. The model has the one for `center = FALSE`, and `sim_multilevel(center = TRUE)` solves again.
 - Effects are in total *SD* units, which the help page must say, because software that standardizes each level separately (e.g., Mplus) gives different values.
 
-**MOD-10: Values can be supplied for variables that the model says nothing about but their effects.** An equation, variance, or covariance of a supplied variable is an error, not ignored. A function is called once for each cluster of the level above, so that it can give times and balanced assignment within clusters, and once at the highest level. Supplied values are never centered, and their true cluster means are not known, so they cannot be predictors above their own level.
+**MOD-10: Values can be supplied for variables that the model says nothing about but their effects.** An equation, variance, or covariance of a supplied variable is an error, not ignored. A function is called once for each cluster of the level above, so that it can give times and balanced assignment within clusters, and once at the highest level. Supplied values are never centered, and their true cluster means are not known, so they cannot be predictors above their own level. They can be named in `supplied` in `ml_model()`, which leaves their variances out of the model, and then `values` must have them. That is optional except in standardized models.
 
 **MOD-11: Families are part of the model but not of its text.** They go in `family` in `ml_model()`, with R's family objects, so that the text stays lavaan syntax (MOD-1) and every function that reads a model knows them.
 

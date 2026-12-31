@@ -54,7 +54,7 @@ residual_sources <- function(m) {
 
 # The polynomial of a variable at the level where it belongs. Follows the rule
 # in dev/ARCHITECTURE.md, as sim_once() does. Binary and count variables,
-# cluster sizes, and supplied values are not polynomials.
+# and cluster sizes are not polynomials. Supplied values are taken to be 0.
 variable_polynomial <- function(m, name, center = FALSE) {
   home <- home_levels(m)
   top <- length(m$levels)

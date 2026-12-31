@@ -1,5 +1,7 @@
 # simlevels (development version)
 
+- `ml_model()` has a new argument, `supplied`, for the names of variables whose values will be supplied to `sim_multilevel()`, such as times and treatment groups. Standardized models can now have them: the other variables have means of 0 and total variances of 1 when the supplied values are 0. In other models, it is optional, and leaves their variances out of messages, equations, and parameters.
+
 # simlevels 0.2.0
 
 - `ml_model()` can make standardized models, in which every normal variable has a mean of 0 and a total variance of 1, with its new `standardized` argument. The residual variances and intercepts are solved for. Binary and count variables keep their own scale, and cannot predict standardized variables yet.

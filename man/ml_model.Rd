@@ -4,7 +4,7 @@
 \alias{ml_model}
 \title{Read a multilevel path model}
 \usage{
-ml_model(m, family = NULL, standardized = FALSE)
+ml_model(m, family = NULL, standardized = FALSE, supplied = NULL)
 }
 \arguments{
 \item{m}{model syntax as a single string, or an \code{ml_model}, which is
@@ -15,6 +15,11 @@ variable (see Details). All other variables are normal.}
 
 \item{standardized}{does every normal variable have a total variance of 1? Default
 is \code{FALSE} (see Details).}
+
+\item{supplied}{names of the variables with values that will be supplied to
+\code{\link[=sim_multilevel]{sim_multilevel()}} (see Details). This is needed only if the model is
+standardized. Otherwise, it leaves their variances out of the model and
+its messages.}
 }
 \value{
 An object of class \code{ml_model}: a list with
@@ -27,6 +32,7 @@ where each belongs
 \item \code{assumed}: a tibble of the variances that were not specified
 \item \code{family}: a tibble of the binary and count variables
 \item \code{standardized}: is the model standardized?
+\item \code{supplied}: names of the variables with supplied values
 \item \code{text}: the model syntax
 }
 }
@@ -104,6 +110,16 @@ random slopes. An effect on them is for a predictor that is 1 total standard
 deviation higher. They cannot predict standardized variables or their random
 slopes yet, and neither can cluster sizes.
 
+\strong{Supplied values.} Variables such as times and treatment groups can have
+values that you give to \code{\link[=sim_multilevel]{sim_multilevel()}}. Name them in \code{supplied}, so that
+the model has no variances for them. In a standardized model, they keep
+their own units, and the other variables have means of 0 and total variances
+of 1 \emph{when all supplied values are 0}. For example, if a treatment group is 1
+and a control group is 0, an effect of .5 is half of the standard deviation
+within a group. If scores change over time, their mean and variance are 0 and
+1 at time 0, and can differ at other times. To standardize scores at another
+time, make it time 0.
+
 \strong{Cluster sizes} can be predictors. The number of students in a class is
 \code{n_student}, which belongs to the class level.
 
@@ -134,4 +150,15 @@ ml_model('
     Reading ~~ .1*Reading
     Vocab ~~ .2*Vocab
 ', standardized = TRUE)
+
+# Scores have a variance of 1 at time 0 in the control group
+ml_model('
+  level: occasion
+    Score ~ rv("s_time")*time
+  level: person
+    Score ~ .5*treatment
+    s_time ~ .3*1
+    Score ~~ .5*Score
+    s_time ~~ .04*s_time
+', standardized = TRUE, supplied = c("time", "treatment"))
 }

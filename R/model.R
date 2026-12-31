@@ -74,6 +74,16 @@
 #' deviation higher. They cannot predict standardized variables or their random
 #' slopes yet, and neither can cluster sizes.
 #'
+#' **Supplied values.** Variables such as times and treatment groups can have
+#' values that you give to [sim_multilevel()]. Name them in `supplied`, so that
+#' the model has no variances for them. In a standardized model, they keep
+#' their own units, and the other variables have means of 0 and total variances
+#' of 1 *when all supplied values are 0*. For example, if a treatment group is 1
+#' and a control group is 0, an effect of .5 is half of the standard deviation
+#' within a group. If scores change over time, their mean and variance are 0 and
+#' 1 at time 0, and can differ at other times. To standardize scores at another
+#' time, make it time 0.
+#'
 #' **Cluster sizes** can be predictors. The number of students in a class is
 #' `n_student`, which belongs to the class level.
 #'
@@ -87,6 +97,10 @@
 #'   variable (see Details). All other variables are normal.
 #' @param standardized does every normal variable have a total variance of 1? Default
 #'   is `FALSE` (see Details).
+#' @param supplied names of the variables with values that will be supplied to
+#'   [sim_multilevel()] (see Details). This is needed only if the model is
+#'   standardized. Otherwise, it leaves their variances out of the model and
+#'   its messages.
 #'
 #' @returns An object of class `ml_model`: a list with
 #' * `levels`: names of the levels, lowest first
@@ -97,6 +111,7 @@
 #' * `assumed`: a tibble of the variances that were not specified
 #' * `family`: a tibble of the binary and count variables
 #' * `standardized`: is the model standardized?
+#' * `supplied`: names of the variables with supplied values
 #' * `text`: the model syntax
 #' @export
 #'
@@ -123,16 +138,28 @@
 #'     Reading ~~ .1*Reading
 #'     Vocab ~~ .2*Vocab
 #' ', standardized = TRUE)
-ml_model <- function(m, family = NULL, standardized = FALSE) {
+#'
+#' # Scores have a variance of 1 at time 0 in the control group
+#' ml_model('
+#'   level: occasion
+#'     Score ~ rv("s_time")*time
+#'   level: person
+#'     Score ~ .5*treatment
+#'     s_time ~ .3*1
+#'     Score ~~ .5*Score
+#'     s_time ~~ .04*s_time
+#' ', standardized = TRUE, supplied = c("time", "treatment"))
+ml_model <- function(m, family = NULL, standardized = FALSE, supplied = NULL) {
   if (!is_switch(standardized)) stop_model("`standardized` must be TRUE or FALSE.")
   if (inherits(m, "ml_model")) {
     if (!is.null(family)) stop_model("`m` is already an `ml_model`. Use `family` when it is made from model syntax.")
     if (standardized && !m$standardized) {
       stop_model("`m` is already an `ml_model`. Use `standardized` when it is made from model syntax.")
     }
+    if (!is.null(supplied)) stop_model("`m` is already an `ml_model`. Use `supplied` when it is made from model syntax.")
     return(m)
   }
-  m <- read_model(m, family, standardized)
+  m <- read_model(m, family, standardized, supplied = supplied)
   announce_assumed(m$assumed)
   if (standardized) announce_solved(m)
   m
@@ -140,7 +167,7 @@ ml_model <- function(m, family = NULL, standardized = FALSE) {
 
 # ml_model() without the messages. The variances of a standardized model depend
 # on whether predictors are centered.
-read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE) {
+read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE, supplied = NULL) {
   if (!is.character(m) || length(m) != 1 || is.na(m) || !nzchar(trimws(m))) {
     stop_model("`m` must be model syntax in a single string.")
   }
@@ -149,20 +176,21 @@ read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE) {
   terms <- parsed$terms
   variables <- find_variables(terms, levels)
   family <- check_family(family, variables)
-  if (standardized) check_standardized(terms, variables, levels, family$name)
+  supplied <- check_supplied(supplied, variables)
+  if (standardized) check_standardized(terms, variables, levels, family$name, supplied)
   covs <- lapply(seq_along(levels), \(l) residual_cov(l, terms, variables, levels, family$name))
   names(covs) <- levels
   assumed <- do.call(rbind, lapply(covs, attr, "assumed"))
   is_cor <- lapply(covs, attr, "is_cor")
   covs <- lapply(covs, \(s) structure(s, assumed = NULL, is_cor = NULL))
-  check_loops(terms, variables, levels, family$name)
+  check_loops(terms, variables, levels, family$name, supplied)
 
   paths <- terms[terms$type == "path", c("level", "lhs", "value", "slope", "vars")]
   paths$level <- levels[paths$level]
   names(paths)[2] <- "outcome"
   variables$level <- levels[variables$level]
   if (standardized) {
-    solved <- assumed$name %in% standardized_names(variables, family$name) &
+    solved <- assumed$name %in% standardized_names(variables, c(family$name, supplied)) &
       assumed$level == variables$level[match(assumed$name, variables$name)]
     assumed <- assumed[!solved, ]
   }
@@ -175,10 +203,12 @@ read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE) {
       assumed = tibble::as_tibble(assumed),
       family = family,
       standardized = standardized,
+      supplied = supplied,
       text = m
     ),
     class = "ml_model"
   )
+  m <- set_supplied(m, supplied)
   if (standardized) standardize(m, is_cor, center) else m
 }
 
@@ -337,7 +367,7 @@ check_possible <- function(s, level) {
 # Follows each quantity to what it is computed from, as the simulation will.
 # A quantity is the value of a variable or slope at a level, or the true mean
 # at a level of a variable that belongs to a lower level.
-check_loops <- function(terms, variables, levels, discrete = character()) {
+check_loops <- function(terms, variables, levels, discrete = character(), supplied = character()) {
   top <- length(levels)
   home <- stats::setNames(variables$level, variables$name)
   is_size <- stats::setNames(variables$type == "size", variables$name)
@@ -347,6 +377,7 @@ check_loops <- function(terms, variables, levels, discrete = character()) {
   visit <- function(name, l, kind, trail) {
     if (l > top || is_size[[name]]) return(invisible())
     if (kind == "mean" && name %in% discrete) stop_discrete_mean(name, levels[l])
+    if (kind == "mean" && name %in% supplied) stop_supplied_mean(name, levels[l])
     key <- paste(kind, l, name)
     if (key %in% names(trail)) {
       loop <- c(trail[match(key, names(trail)):length(trail)], name)
@@ -410,6 +441,7 @@ stop_mean <- function(name, level, term, is_size) {
 print.ml_model <- function(x, ...) {
   cat("<ml_model> ", length(x$levels), if (length(x$levels) == 1) " level: " else " levels: ",
       paste(x$levels, collapse = " < "), if (x$standardized) " (standardized)", "\n", sep = "")
+  if (length(x$supplied)) cat("Supplied values: ", paste(x$supplied, collapse = ", "), "\n", sep = "")
   for (l in x$levels) {
     cat("\n", l, "\n", sep = "")
     here <- x$variables[x$variables$level == l, ]
