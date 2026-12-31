@@ -41,6 +41,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="simlevels-development-version">simlevels (development version)<a class="anchor" aria-label="anchor" href="#simlevels-development-version"></a></h2>
 <ul><li>
+<code><a href="../reference/apa_population.html">apa_population()</a></code> puts population values beside the estimates of models fit with <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme()</a></code>, including the autocorrelation of residuals.</li>
+<li>Correlations in tables from <code><a href="../reference/apa_population.html">apa_population()</a></code> never have leading zeros. They did if no value in the table was negative.</li>
+<li>Residuals can be autocorrelated, as is common in longitudinal data. <code>Y ~~ 9*Y + ar(.5)*Y</code> makes neighboring residuals correlate .5, and <code>ar(.5, time)</code> uses a time variable, for occasions that are not evenly spaced.</li>
+<li>
 <code><a href="../reference/ml_model.html">ml_model()</a></code> has a new argument, <code>supplied</code>, for the names of variables whose values will be supplied to <code><a href="../reference/sim_multilevel.html">sim_multilevel()</a></code>, such as times and treatment groups. Standardized models can now have them: the other variables have means of 0 and total variances of 1 when the supplied values are 0. In other models, it is optional, and leaves their variances out of messages, equations, and parameters.</li>
 </ul></div>
     <div class="section level2">

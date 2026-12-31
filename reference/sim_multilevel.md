@@ -138,7 +138,8 @@ fitted with [`lme4::lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) or
 worked out from the first data set. The data are not affected. To turn
 off only this warning, use
 `suppressWarnings(..., classes = "simlevels_singular")`. There is no
-check with `center = TRUE`, or of clusters that all have one unit.
+check with `center = TRUE`, of clusters that all have one unit, or of
+outcomes with autocorrelated residuals.
 
 **Many data sets.** `reps` data sets are held in memory at once. For
 large studies, use `errors = FALSE`, or simulate in batches.

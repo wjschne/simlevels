@@ -2,6 +2,18 @@
 
 ## simlevels (development version)
 
+- [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+  puts population values beside the estimates of models fit with
+  [`nlme::lme()`](https://rdrr.io/pkg/nlme/man/lme.html), including the
+  autocorrelation of residuals.
+- Correlations in tables from
+  [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+  never have leading zeros. They did if no value in the table was
+  negative.
+- Residuals can be autocorrelated, as is common in longitudinal data.
+  `Y ~~ 9*Y + ar(.5)*Y` makes neighboring residuals correlate .5, and
+  `ar(.5, time)` uses a time variable, for occasions that are not evenly
+  spaced.
 - [`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md)
   has a new argument, `supplied`, for the names of variables whose
   values will be supplied to

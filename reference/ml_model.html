@@ -84,6 +84,7 @@ its messages.</p></dd>
 where each belongs</p></li>
 <li><p><code>terms</code>: a tibble with one row for each term of the equations</p></li>
 <li><p><code>cov</code>: a list of the covariance matrix of the residuals at each level</p></li>
+<li><p><code>ar</code>: a tibble of the autocorrelations of residuals</p></li>
 <li><p><code>assumed</code>: a tibble of the variances that were not specified</p></li>
 <li><p><code>family</code>: a tibble of the binary and count variables</p></li>
 <li><p><code>standardized</code>: is the model standardized?</p></li>
@@ -94,7 +95,7 @@ where each belongs</p></li>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Levels.</strong> The model has a block of equations for each level, from lowest
 to highest. Each starts with the name of its level (e.g., <code>level: student</code>).</p>
-<p><strong>Equations.</strong> Every term needs a value.</p><table class="table table"><tr><td>Syntax</td><td>Meaning</td></tr><tr><td><code>Y ~ 10*1</code></td><td>Mean or intercept</td></tr><tr><td><code>Y ~ 0.5*X</code></td><td>Effect of <code>X</code></td></tr><tr><td><code>Y ~ 0.5*X:Z</code></td><td>Interaction</td></tr><tr><td><code>Y ~ 0.5*X:X</code></td><td>Quadratic effect (<code>X:X:X</code> for a cubic effect)</td></tr><tr><td><code>Y ~ rv("s")*X</code></td><td>Random slope named <code>s</code>, with its own equation at a higher level</td></tr><tr><td><code>Y ~~ 2*Y</code></td><td>Variance, or residual variance if <code>Y</code> has predictors</td></tr><tr><td><code>Y ~~ 0.3*X</code></td><td>Covariance (of residuals)</td></tr><tr><td><code>Y ~~ cor(.3)*X</code></td><td>Correlation (of residuals). This is not lavaan syntax.</td></tr></table><p>To subtract, add a negative value: <code>Y ~ 10*1 + -4*X</code>.</p>
+<p><strong>Equations.</strong> Every term needs a value.</p><table class="table table"><tr><td>Syntax</td><td>Meaning</td></tr><tr><td><code>Y ~ 10*1</code></td><td>Mean or intercept</td></tr><tr><td><code>Y ~ 0.5*X</code></td><td>Effect of <code>X</code></td></tr><tr><td><code>Y ~ 0.5*X:Z</code></td><td>Interaction</td></tr><tr><td><code>Y ~ 0.5*X:X</code></td><td>Quadratic effect (<code>X:X:X</code> for a cubic effect)</td></tr><tr><td><code>Y ~ rv("s")*X</code></td><td>Random slope named <code>s</code>, with its own equation at a higher level</td></tr><tr><td><code>Y ~~ 2*Y</code></td><td>Variance, or residual variance if <code>Y</code> has predictors</td></tr><tr><td><code>Y ~~ 0.3*X</code></td><td>Covariance (of residuals)</td></tr><tr><td><code>Y ~~ cor(.3)*X</code></td><td>Correlation (of residuals). This is not lavaan syntax.</td></tr><tr><td><code>Y ~~ ar(.5)*Y</code></td><td>Autocorrelation (of residuals). This is not lavaan syntax.</td></tr></table><p>To subtract, add a negative value: <code>Y ~ 10*1 + -4*X</code>.</p>
 <p><strong>Where variables belong.</strong> A variable belongs to the lowest level where it
 appears. Its equations at higher levels describe its random intercept. For
 example, if <code>Y</code> is in the equations of students, then <code>Y ~ 20*C</code> at the
@@ -113,6 +114,19 @@ and sqrt for <code>poisson</code>.</p>
 expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at a
 higher level yet, which would need their true cluster means.</p>
+<p><strong>Autocorrelated residuals.</strong> In longitudinal data, residuals that are close
+in time are often alike. With <code>Y ~~ 2*Y + ar(.5)*Y</code>, the residuals of <code>Y</code>
+have a variance of 2, and</p><ul><li><p>those of neighboring units correlate .5, those that are 2 units apart
+correlate .5^2 = .25, and so on. The units are in the order of the rows,
+within each cluster of the level above.</p></li>
+<li><p>with a time variable, as in <code>ar(.5, time)</code>, residuals correlate .5 if they
+are 1 unit of time apart, and .5^3 = .125 if they are 3 apart. This suits
+occasions that are not evenly spaced. The time variable must have
+different values within each cluster.</p></li>
+</ul><p>This is a first-order autoregressive structure. It does not change the
+variance of the residuals. Random intercepts and slopes can have it, too, at
+the level where they vary. At the highest level, all the units are one
+series.</p>
 <p><strong>Standardized models.</strong> With <code>standardized = TRUE</code>, every normal variable has a mean
 of 0 and a total variance of 1, over the units of the level where it belongs.
 For example, the scores of students vary within and between classes, and the

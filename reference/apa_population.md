@@ -28,7 +28,8 @@ apa_parameters(fit, ..., labels = NULL)
 - fit:
 
   a model of `outcome` fit with
-  [`lme4::lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) or
+  [`lme4::lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html),
+  [`nlme::lme()`](https://rdrr.io/pkg/nlme/man/lme.html), or
   [`lm()`](https://rdrr.io/r/stats/lm.html), or with
   [`lme4::glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) or
   [`glm()`](https://rdrr.io/r/stats/glm.html) if it is a binary or count
@@ -76,6 +77,12 @@ columns of odds ratios (*OR*) and incidence rate ratios (*IRR*) are for
 the estimates only. The family and link of `fit` must be those of the
 model, because otherwise the values and the estimates would have
 different scales.
+
+For a fit from [`nlme::lme()`](https://rdrr.io/pkg/nlme/man/lme.html),
+the autocorrelation of residuals has a population value if it is about
+the same distances as in the model: `ar(.5)` goes with `corAR1()` or
+`corAR1(form = ~ 1 | person)`, and `ar(.5, time)` goes with
+`corCAR1(form = ~ time | person)`.
 
 Tables are formatted automatically in Quarto and R Markdown documents.
 Use

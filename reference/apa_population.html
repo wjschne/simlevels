@@ -71,7 +71,7 @@ the name of an outcome for the values of its mixed model</p></dd>
 
 
 <dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
-<dd><p>a model of <code>outcome</code> fit with <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lme4::lmer()</a></code> or <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, or with
+<dd><p>a model of <code>outcome</code> fit with <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lme4::lmer()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme()</a></code>, or <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, or with
 <code><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">lme4::glmer()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> if it is a binary or count variable. If
 <code>outcome</code> is <code>NULL</code>, it is the outcome of <code>fit</code>.</p></dd>
 
@@ -108,6 +108,10 @@ as log odds, and so are the estimates in apa7's column <em>B</em>. Its columns o
 odds ratios (<em>OR</em>) and incidence rate ratios (<em>IRR</em>) are for the estimates
 only. The family and link of <code>fit</code> must be those of the model, because
 otherwise the values and the estimates would have different scales.</p>
+<p>For a fit from <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme()</a></code>, the autocorrelation of residuals has a population
+value if it is about the same distances as in the model: <code>ar(.5)</code> goes with
+<code>corAR1()</code> or <code>corAR1(form = ~ 1 | person)</code>, and <code>ar(.5, time)</code> goes with
+<code>corCAR1(form = ~ time | person)</code>.</p>
 <p>Tables are formatted automatically in Quarto and R Markdown documents. Use
 <code><a href="https://wjschne.github.io/apa7/reference/apa_flextable.html" class="external-link">apa7::apa_flextable()</a></code> to change how they look.</p>
     </div>

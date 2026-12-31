@@ -560,6 +560,77 @@ each person. A variable at the highest level, such as `treatment`, has
 no clusters above it, so its function is called once, for all of the
 people.
 
+### Autocorrelated residuals
+
+A person who scores higher than expected on one occasion often does so
+on the next one, too. To make residuals that are close in time alike,
+add [`ar()`](https://rdrr.io/r/stats/ar.html) to the residual variance:
+
+``` r
+
+m_ar <- ml_model('
+level: occasion
+  Score ~ rv("s_time")*time
+  Score ~~ 9*Score + ar(.5, time)*Score
+level: person
+  Score  ~ 50*1
+  s_time ~ 2*1
+  Score  ~~ 25*Score
+  s_time ~~ 1*s_time
+', supplied = "time")
+d_ar <- sim_multilevel(
+  m_ar,
+  n = list(person = 200, occasion = 6),
+  values = list(time = c(0, 1, 2, 4, 6, 9))
+)
+```
+
+With `ar(.5, time)`, residuals that are 1 unit of time apart correlate
+.5, those that are 2 apart correlate .5² = .25, and those that are 3
+apart correlate .5³ = 0.125. The residual variance is still 9. If you
+leave out the time variable, as in `ar(.5)`, the residuals of
+neighboring occasions correlate .5, however far apart they are in time.
+
+lme4 cannot estimate autocorrelations, but the nlme package can. Its
+`corCAR1()` goes with `ar(.5, time)`, and its `corAR1()` with `ar(.5)`:
+
+``` r
+
+fit_ar <- nlme::lme(
+  Score ~ time,
+  random = ~ time | person,
+  correlation = nlme::corCAR1(form = ~ time | person),
+  data = d_ar
+)
+```
+
+The last row of the table is the autocorrelation:
+
+``` r
+
+apa_population(m_ar, fit = fit_ar)
+```
+
+| Variable                      | Population | B     | SE   | t(999) | p      |
+|-------------------------------|------------|-------|------|--------|--------|
+| Fixed effects                 |            |       |      |        |        |
+|  Constant                     | 50.00      | 50.72 | 0.40 | 126.87 | \<.001 |
+|  Time                         |  2.00      |  1.98 | 0.07 |  26.72 | \<.001 |
+| Random effects (SD)           |            |       |      |        |        |
+|  Person                       |            |       |      |        |        |
+|   Constant                    |  5.00      |  5.13 |      |        |        |
+|   Time                        |  1.00      |  0.95 |      |        |        |
+|   r (Constant, Time)          |   .00      |  −.01 |      |        |        |
+|  Residual                     |  3.00      |  2.88 |      |        |        |
+|  Residual autocorrelation (φ) |   .50      |   .48 |      |        |        |
+
+Table 4: Population Values and Estimates With Autocorrelated Residuals
+
+The estimates are near the population values. A model without the
+autocorrelation would estimate the average growth well, but it would
+mistake some of the autocorrelation for differences between people, and
+overestimate the variances of the random intercepts and slopes.
+
 ## Binary and count outcomes
 
 Some outcomes are not normal. In this model, students with lower grades
@@ -624,16 +695,16 @@ d_dropout
 #> # A tibble: 3,000 × 9
 #>    school Absences Dropout   GPA Program n_student eta_Absences eta_Dropout
 #>     <int>    <dbl>   <dbl> <dbl>   <dbl>     <int>        <dbl>       <dbl>
-#>  1      1        1       0 1.78        1        30        0.965       -3.67
-#>  2      1        1       0 2.33        1        30        0.802       -4.00
-#>  3      1        1       0 3.45        1        30        0.464       -4.67
-#>  4      1        2       0 3.47        1        30        0.458       -4.18
-#>  5      1        3       0 0.983       1        30        1.21        -2.19
-#>  6      1        0       0 2.43        1        30        0.772       -4.56
-#>  7      1        1       0 3.69        1        30        0.392       -4.82
-#>  8      1        0       0 3.62        1        30        0.413       -5.28
-#>  9      1        2       0 2.21        1        30        0.837       -3.43
-#> 10      1        3       0 3.60        1        30        0.419       -3.76
+#>  1      1        2       0 3.06        1        30        0.582      -3.09 
+#>  2      1        0       0 3.51        1        30        0.448      -4.35 
+#>  3      1        1       0 1.26        1        30        1.12       -2.51 
+#>  4      1        0       0 2.16        1        30        0.853      -3.54 
+#>  5      1        5       0 1.45        1        30        1.07       -0.618
+#>  6      1        0       0 3.46        1        30        0.463      -4.32 
+#>  7      1        3       0 2.91        1        30        0.627      -2.50 
+#>  8      1        1       0 3.06        1        30        0.582      -3.59 
+#>  9      1        2       0 2.85        1        30        0.645      -2.96 
+#> 10      1        3       0 0.456       1        30        1.36       -1.02 
 #> # ℹ 2,990 more rows
 #> # ℹ 1 more variable: u_Dropout_school <dbl>
 ```
@@ -654,16 +725,6 @@ fit_dropout <- lme4::glmer(
   data = d_dropout,
   family = binomial
 )
-p_dropout <- get_parameters(m_dropout, "Dropout")
-data.frame(
-  population = p_dropout$value[p_dropout$type == "fixed"],
-  estimate = round(lme4::fixef(fit_dropout), 2)
-)
-#>             population estimate
-#> (Intercept)       -2.0    -2.28
-#> Absences           0.5     0.56
-#> GPA               -0.6    -0.47
-#> Program           -1.0    -1.21
 ```
 
 [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
@@ -678,15 +739,15 @@ apa_population(m_dropout, fit = fit_dropout)
 | Variable            | Population | B     | SE   | OR   | z     | p      |
 |---------------------|------------|-------|------|------|-------|--------|
 | Fixed effects       |            |       |      |      |       |        |
-|  Constant           | −2.00      | −2.28 | 0.29 | 0.10 | −7.77 | \<.001 |
-|  Absences           |  0.50      |  0.56 | 0.05 | 1.76 | 12.30 | \<.001 |
-|  GPA                | −0.60      | −0.47 | 0.08 | 0.63 | −6.00 | \<.001 |
-|  Program            | −1.00      | −1.21 | 0.21 | 0.30 | −5.65 | \<.001 |
+|  Constant           | −2.00      | −2.57 | 0.31 | 0.08 | −8.32 | \<.001 |
+|  Absences           |  0.50      |  0.60 | 0.05 | 1.82 | 12.85 | \<.001 |
+|  GPA                | −0.60      | −0.60 | 0.08 | 0.55 | −7.08 | \<.001 |
+|  Program            | −1.00      | −0.82 | 0.23 | 0.44 | −3.56 | \<.001 |
 | Random effects (SD) |            |       |      |      |       |        |
 |  School             |            |       |      |      |       |        |
-|   Constant          |  1.00      |  0.77 |      |      |       |        |
+|   Constant          |  1.00      |  0.83 |      |      |       |        |
 
-Table 4: Population Values and Estimates for a Binary Outcome
+Table 5: Population Values and Estimates for a Binary Outcome
 
 ## Standardized models
 
@@ -821,16 +882,18 @@ estimates <- sapply(split(many, many$rep), function(x) {
   fit <- suppressMessages(lme4::lmer(f, data = x))
   lme4::fixef(fit)
 })
+#> Warning in checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv, : Model failed to converge with max|grad| = 0.00228363 (tol = 0.002, component 1)
+#>   See ?lme4::convergence and ?lme4::troubleshooting.
 data.frame(
   population = p$value[p$type == "fixed"],
   mean = round(rowMeans(estimates), 2),
   sd = round(apply(estimates, 1, sd), 2)
 )
 #>             population   mean   sd
-#> (Intercept)        500 499.61 6.32
-#> Vocab               30  29.95 3.44
-#> Consc               20  19.89 5.88
-#> Vocab:Consc         -4  -3.98 3.50
+#> (Intercept)        500 500.46 5.01
+#> Vocab               30  29.91 3.37
+#> Consc               20  19.99 5.77
+#> Vocab:Consc         -4  -4.49 3.47
 ```
 
 The *SD* of the estimates shows how much they vary from sample to

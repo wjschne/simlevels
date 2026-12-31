@@ -32,11 +32,12 @@ the columns
 
 - `outcome`: the variable or random slope that the equation is about
 
-- `type`: `"mean"` (or intercept), `"effect"`, `"variance"`, or
-  `"covariance"`. Variances and covariances are of residuals if the
-  outcome has predictors.
+- `type`: `"mean"` (or intercept), `"effect"`, `"variance"`,
+  `"covariance"`, or `"autocorrelation"`. Variances and covariances are
+  of residuals if the outcome has predictors.
 
-- `term`: the predictor, or the other variable of a covariance
+- `term`: the predictor, the other variable of a covariance, or the time
+  variable of an autocorrelation
 
 - `value`
 
@@ -45,12 +46,14 @@ model in
 [`get_formula()`](https://wjschne.github.io/simlevels/reference/get_formula.md),
 named as lme4 names them, with the columns
 
-- `type`: `"fixed"`, `"variance"`, or `"covariance"`
+- `type`: `"fixed"`, `"variance"`, `"covariance"`, or
+  `"autocorrelation"`
 
 - `group`: level of a random effect, or `"Residual"`. Binary and count
   outcomes have no residual variance.
 
-- `term`: the term, and `term2` for the second term of a covariance
+- `term`: the term, and `term2` for the second term of a covariance or
+  the time variable of an autocorrelation
 
 - `value`
 

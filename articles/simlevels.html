@@ -742,11 +742,153 @@ Table 3: Population Values and Estimates
 <li>a function that is given the number of units in a cluster and returns a value for each</li>
 </ul>
 <p>If people have different numbers of occasions, use a function for the times: <code>time = \(k) seq_len(k) - 1</code>. The function is called once for each person. A variable at the highest level, such as <code>treatment</code>, has no clusters above it, so its function is called once, for all of the people.</p>
-</section><section class="section level2"><h2 id="binary-and-count-outcomes">Binary and count outcomes<a class="anchor" aria-label="anchor" href="#binary-and-count-outcomes"></a>
+<section class="level2"><h3 id="autocorrelated-residuals">Autocorrelated residuals<a class="anchor" aria-label="anchor" href="#autocorrelated-residuals"></a>
+</h3>
+<p>A person who scores higher than expected on one occasion often does so on the next one, too. To make residuals that are close in time alike, add <code><a href="https://rdrr.io/r/stats/ar.html" class="external-link">ar()</a></code> to the residual variance:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">m_ar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
+<span><span class="st">level: occasion</span></span>
+<span><span class="st">  Score ~ rv("s_time")*time</span></span>
+<span><span class="st">  Score ~~ 9*Score + ar(.5, time)*Score</span></span>
+<span><span class="st">level: person</span></span>
+<span><span class="st">  Score  ~ 50*1</span></span>
+<span><span class="st">  s_time ~ 2*1</span></span>
+<span><span class="st">  Score  ~~ 25*Score</span></span>
+<span><span class="st">  s_time ~~ 1*s_time</span></span>
+<span><span class="st">'</span>, supplied <span class="op">=</span> <span class="st">"time"</span><span class="op">)</span></span>
+<span><span class="va">d_ar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
+<span>  <span class="va">m_ar</span>,</span>
+<span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>person <span class="op">=</span> <span class="fl">200</span>, occasion <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>,</span>
+<span>  values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">6</span>, <span class="fl">9</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>With <code>ar(.5, time)</code>, residuals that are 1 unit of time apart correlate .5, those that are 2 apart correlate .5² = .25, and those that are 3 apart correlate .5³ = 0.125. The residual variance is still 9. If you leave out the time variable, as in <code>ar(.5)</code>, the residuals of neighboring occasions correlate .5, however far apart they are in time.</p>
+<p>lme4 cannot estimate autocorrelations, but the nlme package can. Its <code>corCAR1()</code> goes with <code>ar(.5, time)</code>, and its <code>corAR1()</code> with <code>ar(.5)</code>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_ar</span> <span class="op">&lt;-</span> <span class="fu">nlme</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">lme</a></span><span class="op">(</span></span>
+<span>  <span class="va">Score</span> <span class="op">~</span> <span class="va">time</span>,</span>
+<span>  random <span class="op">=</span> <span class="op">~</span> <span class="va">time</span> <span class="op">|</span> <span class="va">person</span>,</span>
+<span>  correlation <span class="op">=</span> <span class="fu">nlme</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/corCAR1.html" class="external-link">corCAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">time</span> <span class="op">|</span> <span class="va">person</span><span class="op">)</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">d_ar</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>The last row of the table is the autocorrelation:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/apa_population.html">apa_population</a></span><span class="op">(</span><span class="va">m_ar</span>, fit <span class="op">=</span> <span class="va">fit_ar</span><span class="op">)</span></span></code></pre></div>
+<div id="tbl-autocorrelated" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl"><figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-autocorrelated-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 4: Population Values and Estimates With Autocorrelated Residuals
+</figcaption><div aria-describedby="tbl-autocorrelated-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="tabwid tabwid_left">
+<style>.cl-d8bad469{}.cl-fd7caf76{font-family:'Times New Roman';font-size:12pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-f148d26d{font-family:'Times New Roman';font-size:12pt;font-weight:normal;font-style:italic;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-7a9068f9{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-8dbfbcff{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-990307f3{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:25.9pt;padding-right:22.9pt;line-height: 1.15;background-color:transparent;}.cl-f77ee77f{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:9.6pt;padding-right:6.6pt;line-height: 1.15;background-color:transparent;}.cl-19e8f07d{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:10.4pt;padding-right:7.4pt;line-height: 1.15;background-color:transparent;}.cl-be68f16f{width:2.828in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-e5f30ba4{width:1.093in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-f26a0d8f{width:0.652in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-c65371b1{width:0.528in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-60076700{width:0.747in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-6b6f21a8{width:2.828in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-9ef143f9{width:1.093in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-e2ae6cb4{width:0.652in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-5abeb6bf{width:0.528in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-14820eac{width:0.747in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-e23c35a5{width:0.652in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-55258af9{width:2.828in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-ceba9251{width:1.093in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-ac59f0b9{width:0.652in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-a0441e32{width:0.528in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-eb9134fd{width:0.747in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-ff46f144{width:0.652in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}</style>
+<table data-quarto-disable-processing="true" class="table cl-d8bad469">
+<thead><tr style="overflow-wrap:break-word;">
+<th class="cl-be68f16f"><p class="cl-7a9068f9"><span class="cl-fd7caf76">Variable</span></p></th>
+<th class="cl-e5f30ba4"><p class="cl-7a9068f9"><span class="cl-fd7caf76">Population</span></p></th>
+<th class="cl-f26a0d8f"><p class="cl-7a9068f9"><span class="cl-f148d26d">B</span></p></th>
+<th class="cl-c65371b1"><p class="cl-7a9068f9"><span class="cl-f148d26d">SE</span></p></th>
+<th class="cl-60076700"><p class="cl-7a9068f9"><span class="cl-f148d26d">t</span><span class="cl-fd7caf76">(999)</span></p></th>
+<th class="cl-f26a0d8f"><p class="cl-7a9068f9"><span class="cl-f148d26d">p</span></p></th>
+</tr></thead>
+<tbody>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">Fixed</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">effects</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Constant</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76">50.00</span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76">50.72</span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.40</span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76">126.87</span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Time</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76"> 2.00</span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76"> 1.98</span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.07</span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76"> 26.72</span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">Random</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">effects</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">(</span><span class="cl-f148d26d">SD</span><span class="cl-fd7caf76">)</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Person</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">  Constant</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76"> 5.00</span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76"> 5.13</span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">  Time</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76"> 1.00</span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76"> 0.95</span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">  </span><span class="cl-f148d26d">r</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">(Constant,</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">Time)</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76">  .00</span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76"> −.01</span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-6b6f21a8"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Residual</span></p></td>
+<td class="cl-9ef143f9"><p class="cl-990307f3"><span class="cl-fd7caf76"> 3.00</span></p></td>
+<td class="cl-e2ae6cb4"><p class="cl-f77ee77f"><span class="cl-fd7caf76"> 2.88</span></p></td>
+<td class="cl-5abeb6bf"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-14820eac"><p class="cl-19e8f07d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-e23c35a5"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-55258af9"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Residual</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">autocorrelation</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">(</span><span class="cl-f148d26d">φ</span><span class="cl-fd7caf76">)</span></p></td>
+<td class="cl-ceba9251"><p class="cl-990307f3"><span class="cl-fd7caf76">  .50</span></p></td>
+<td class="cl-ac59f0b9"><p class="cl-f77ee77f"><span class="cl-fd7caf76">  .48</span></p></td>
+<td class="cl-a0441e32"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-eb9134fd"><p class="cl-19e8f07d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-ff46f144"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The estimates are near the population values. A model without the autocorrelation would estimate the average growth well, but it would mistake some of the autocorrelation for differences between people, and overestimate the variances of the random intercepts and slopes.</p>
+</section></section><section class="section level2"><h2 id="binary-and-count-outcomes">Binary and count outcomes<a class="anchor" aria-label="anchor" href="#binary-and-count-outcomes"></a>
 </h2>
 <p>Some outcomes are not normal. In this model, students with lower grades have more absences, which is a count, and students with more absences are more likely to drop out, which is binary. Some schools have a program to prevent dropout. The <code>family</code> argument of <code><a href="../reference/ml_model.html">ml_model()</a></code> says which variables are not normal:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_dropout</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Absences ~ 1.5*1 + -0.3*GPA</span></span>
@@ -778,7 +920,7 @@ u_{\text{Dropout},j} &amp;\sim N(0, 1)
 <p>Binary and count variables have no residual variance to specify, because it depends on the expected value. The random intercept of <code>Dropout</code> has a variance of 1 on the log odds scale.</p>
 <p><code>GPA</code> and <code>Program</code> have no equations, so we can supply their values:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_dropout</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
 <span>  <span class="va">m_dropout</span>,</span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>school <span class="op">=</span> <span class="fl">100</span>, student <span class="op">=</span> <span class="fl">30</span><span class="op">)</span>,</span>
@@ -791,46 +933,36 @@ u_{\text{Dropout},j} &amp;\sim N(0, 1)
 <span><span class="co">#&gt; # A tibble: 3,000 × 9</span></span>
 <span><span class="co">#&gt;    school Absences Dropout   GPA Program n_student eta_Absences eta_Dropout</span></span>
 <span><span class="co">#&gt;     &lt;int&gt;    &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;     &lt;int&gt;        &lt;dbl&gt;       &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt;  1      1        1       0 1.78        1        30        0.965       -3.67</span></span>
-<span><span class="co">#&gt;  2      1        1       0 2.33        1        30        0.802       -4.00</span></span>
-<span><span class="co">#&gt;  3      1        1       0 3.45        1        30        0.464       -4.67</span></span>
-<span><span class="co">#&gt;  4      1        2       0 3.47        1        30        0.458       -4.18</span></span>
-<span><span class="co">#&gt;  5      1        3       0 0.983       1        30        1.21        -2.19</span></span>
-<span><span class="co">#&gt;  6      1        0       0 2.43        1        30        0.772       -4.56</span></span>
-<span><span class="co">#&gt;  7      1        1       0 3.69        1        30        0.392       -4.82</span></span>
-<span><span class="co">#&gt;  8      1        0       0 3.62        1        30        0.413       -5.28</span></span>
-<span><span class="co">#&gt;  9      1        2       0 2.21        1        30        0.837       -3.43</span></span>
-<span><span class="co">#&gt; 10      1        3       0 3.60        1        30        0.419       -3.76</span></span>
+<span><span class="co">#&gt;  1      1        2       0 3.06        1        30        0.582      -3.09 </span></span>
+<span><span class="co">#&gt;  2      1        0       0 3.51        1        30        0.448      -4.35 </span></span>
+<span><span class="co">#&gt;  3      1        1       0 1.26        1        30        1.12       -2.51 </span></span>
+<span><span class="co">#&gt;  4      1        0       0 2.16        1        30        0.853      -3.54 </span></span>
+<span><span class="co">#&gt;  5      1        5       0 1.45        1        30        1.07       -0.618</span></span>
+<span><span class="co">#&gt;  6      1        0       0 3.46        1        30        0.463      -4.32 </span></span>
+<span><span class="co">#&gt;  7      1        3       0 2.91        1        30        0.627      -2.50 </span></span>
+<span><span class="co">#&gt;  8      1        1       0 3.06        1        30        0.582      -3.59 </span></span>
+<span><span class="co">#&gt;  9      1        2       0 2.85        1        30        0.645      -2.96 </span></span>
+<span><span class="co">#&gt; 10      1        3       0 0.456       1        30        1.36       -1.02 </span></span>
 <span><span class="co">#&gt; # ℹ 2,990 more rows</span></span>
 <span><span class="co">#&gt; # ℹ 1 more variable: u_Dropout_school &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <p>The columns <code>eta_Absences</code> and <code>eta_Dropout</code> are what the equations add up to: each student’s log mean and log odds. For example, <code>plogis(d_dropout$eta_Dropout)</code> gives each student’s true probability of dropping out.</p>
 <p>The formula is used with <code><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">lme4::glmer()</a></code> and the same family:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_dropout</span> <span class="op">&lt;-</span> <span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">glmer</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/get_formula.html">get_formula</a></span><span class="op">(</span><span class="va">m_dropout</span>, <span class="st">"Dropout"</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">d_dropout</span>,</span>
 <span>  family <span class="op">=</span> <span class="va">binomial</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">p_dropout</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_parameters.html">get_parameters</a></span><span class="op">(</span><span class="va">m_dropout</span>, <span class="st">"Dropout"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  population <span class="op">=</span> <span class="va">p_dropout</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">p_dropout</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"fixed"</span><span class="op">]</span>,</span>
-<span>  estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="va">fit_dropout</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;             population estimate</span></span>
-<span><span class="co">#&gt; (Intercept)       -2.0    -2.28</span></span>
-<span><span class="co">#&gt; Absences           0.5     0.56</span></span>
-<span><span class="co">#&gt; GPA               -0.6    -0.47</span></span>
-<span><span class="co">#&gt; Program           -1.0    -1.21</span></span></code></pre></div>
+<span><span class="op">)</span></span></code></pre></div>
 </div>
 <p><code><a href="../reference/apa_population.html">apa_population()</a></code> works with these fits, too. The population values and <em>B</em> are both log odds. The odds ratios (<em>OR</em>) are for the estimates:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/apa_population.html">apa_population</a></span><span class="op">(</span><span class="va">m_dropout</span>, fit <span class="op">=</span> <span class="va">fit_dropout</span><span class="op">)</span></span></code></pre></div>
 <div id="tbl-dropout" class="cell quarto-float quarto-figure quarto-figure-center">
 <figure class="quarto-float quarto-float-tbl"><figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dropout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 4: Population Values and Estimates for a Binary Outcome
+Table 5: Population Values and Estimates for a Binary Outcome
 </figcaption><div aria-describedby="tbl-dropout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <div class="tabwid tabwid_left">
@@ -858,37 +990,37 @@ Table 4: Population Values and Estimates for a Binary Outcome
 <tr style="overflow-wrap:break-word;">
 <td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Constant</span></p></td>
 <td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76">−2.00</span></p></td>
-<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−2.28</span></p></td>
-<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.29</span></p></td>
-<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.10</span></p></td>
-<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−7.77</span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−2.57</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.31</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.08</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−8.32</span></p></td>
 <td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
 </tr>
 <tr style="overflow-wrap:break-word;">
 <td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Absences</span></p></td>
 <td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76"> 0.50</span></p></td>
-<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76"> 0.56</span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76"> 0.60</span></p></td>
 <td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.05</span></p></td>
-<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">1.76</span></p></td>
-<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">12.30</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">1.82</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">12.85</span></p></td>
 <td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
 </tr>
 <tr style="overflow-wrap:break-word;">
 <td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> GPA</span></p></td>
 <td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76">−0.60</span></p></td>
-<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−0.47</span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−0.60</span></p></td>
 <td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.08</span></p></td>
-<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.63</span></p></td>
-<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−6.00</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.55</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−7.08</span></p></td>
 <td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
 </tr>
 <tr style="overflow-wrap:break-word;">
 <td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Program</span></p></td>
 <td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76">−1.00</span></p></td>
-<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−1.21</span></p></td>
-<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.21</span></p></td>
-<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.30</span></p></td>
-<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−5.65</span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−0.82</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.23</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.44</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−3.56</span></p></td>
 <td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
 </tr>
 <tr style="overflow-wrap:break-word;">
@@ -912,7 +1044,7 @@ Table 4: Population Values and Estimates for a Binary Outcome
 <tr style="overflow-wrap:break-word;">
 <td class="cl-91a204b3"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">  Constant</span></p></td>
 <td class="cl-dcf7d863"><p class="cl-cce3222d"><span class="cl-fd7caf76"> 1.00</span></p></td>
-<td class="cl-ccb47160"><p class="cl-b20f8857"><span class="cl-fd7caf76"> 0.77</span></p></td>
+<td class="cl-ccb47160"><p class="cl-b20f8857"><span class="cl-fd7caf76"> 0.83</span></p></td>
 <td class="cl-20e75bc6"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
 <td class="cl-20e75bc6"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
 <td class="cl-7d6a7d40"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
@@ -930,7 +1062,7 @@ Table 4: Population Values and Estimates for a Binary Outcome
 </h2>
 <p>So far, we have chosen every variance ourselves. With <code>standardized = TRUE</code>, every variable has a mean of 0 and a total variance of 1, and the residual variances that make this true are found for you:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ .4*Vocab</span></span>
@@ -955,7 +1087,7 @@ Table 4: Population Values and Estimates for a Binary Outcome
 </h3>
 <p>Random slopes keep the means and variances that you give them. Here, the effect of vocabulary is .3 on average, with a standard deviation of .1 (a variance of .01) among classes with equally conscientious teachers. It is smaller in classes with more conscientious teachers, who also have students with larger vocabularies:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_slopes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ rv("s_vocab")*Vocab</span></span>
@@ -978,7 +1110,7 @@ Table 4: Population Values and Estimates for a Binary Outcome
 </h3>
 <p>Supplied values, such as times and treatment groups, keep their own units. The other variables have a mean of 0 and a total variance of 1 <em>when all supplied values are 0</em>. Here, that is at time 0 in the control group:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_growth_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: occasion</span></span>
 <span><span class="st">  Score ~ rv("s_time")*time</span></span>
@@ -1001,7 +1133,7 @@ Table 4: Population Values and Estimates for a Binary Outcome
 <p>For a simulation study, use <code>reps</code>. All the data sets are in one tibble, and the <code>rep</code> column tells them apart. IDs start over in each data set, so fit the model to one <code>rep</code> at a time.</p>
 <p>How well are the effects in the first model estimated with only 30 classes of 10 students? One hundred data sets are enough to show how to find out. A real study would need more.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">many</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
 <span>  <span class="va">m</span>,</span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="fl">30</span>, student <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
@@ -1012,16 +1144,18 @@ Table 4: Population Values and Estimates for a Binary Outcome
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">f</span>, data <span class="op">=</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv, : Model failed to converge with max|grad| = 0.00228363 (tol = 0.002, component 1)</span></span>
+<span><span class="co">#&gt;   See ?lme4::convergence and ?lme4::troubleshooting.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  population <span class="op">=</span> <span class="va">p</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">p</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"fixed"</span><span class="op">]</span>,</span>
 <span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="va">estimates</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">estimates</span>, <span class="fl">1</span>, <span class="va">sd</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;             population   mean   sd</span></span>
-<span><span class="co">#&gt; (Intercept)        500 499.61 6.32</span></span>
-<span><span class="co">#&gt; Vocab               30  29.95 3.44</span></span>
-<span><span class="co">#&gt; Consc               20  19.89 5.88</span></span>
-<span><span class="co">#&gt; Vocab:Consc         -4  -3.98 3.50</span></span></code></pre></div>
+<span><span class="co">#&gt; (Intercept)        500 500.46 5.01</span></span>
+<span><span class="co">#&gt; Vocab               30  29.91 3.37</span></span>
+<span><span class="co">#&gt; Consc               20  19.99 5.77</span></span>
+<span><span class="co">#&gt; Vocab:Consc         -4  -4.49 3.47</span></span></code></pre></div>
 </div>
 <p>The <em>SD</em> of the estimates shows how much they vary from sample to sample.</p>
 <p>With data sets this small, lme4 sometimes warns that a model did not converge. In a real study, count these warnings and report them, because they are part of how well a design works.</p>
@@ -1032,7 +1166,7 @@ Table 4: Population Values and Estimates for a Binary Outcome
 </h2>
 <p>A student-level variable can also be a predictor at the class level. There, it is the <em>true mean</em> of the class: the mean that the class would have if it had infinitely many students.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ 2*Vocab</span></span>
