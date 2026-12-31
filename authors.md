@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/wjschne/simlevels/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/wjschne/simlevels/blob/v0.2.0/DESCRIPTION)
 
 Schneider W (2026). *simlevels: Simulate Multilevel Data from Path
 Models*. R package version 0.2.0,
