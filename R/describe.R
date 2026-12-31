@@ -26,7 +26,6 @@
 #' their level, such as `d[!duplicated(d$class), ]` for a class-level outcome.
 #' If the formula has no random effects, use `lm()`.
 #'
-#' @inheritParams sim_multilevel
 #' @param m model syntax or an [ml_model()]
 #' @param outcome name of the outcome variable
 #'
