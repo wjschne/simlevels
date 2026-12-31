@@ -67,12 +67,60 @@ test_that("impossible models are refused", {
 test_that("what cannot be standardized is refused", {
   expect_error(std(two("Y ~ .5*X\nY ~~ .7*Y")), "variance of `Y` at the student level is solved for")
   expect_error(std(two("Y ~ .5*X", "C ~~ 1*C\nY ~ .1*C")), "variance of `C` at the class level is solved for")
-  expect_error(std(two("Y ~ rv('s')*X", "s ~ .3*1")), "random slopes yet, such as `s`")
+  expect_error(std(two("Y ~ rv('s')*X", "s ~ .3*1")), "random slopes yet, but `Y` has `s`")
   expect_error(std(two("Y ~ .5*X:X")), "`X:X`")
   expect_error(std(two("Y ~ .5*X", "Y ~ .1*n_student")), "`n_student`")
   expect_error(std(two("Y ~ .5*X", "Y ~ 3*1")), "intercept of `Y` at the class level")
-  expect_error(std(two("Y ~ .5*X"), family = list(Y = binomial)), "binary or count variables yet")
+  expect_error(std(two("Y ~ .5*B\nB ~ .5*X"), family = list(B = binomial)), "as `B` predicts `Y`")
+  expect_error(std(two("Y ~ .5*X:B"), family = list(B = binomial)), "as `B` predicts `Y`")
   expect_no_error(std(two("Y ~ 0*1 + .5*X")))
+})
+
+test_that("binary and count variables keep their own scale", {
+  text <- two(
+    "Y ~ .4*X
+     missing ~ -1*1 + rv('s')*Y + .3*X:X
+     visits ~ .5*missing",
+    "X ~~ .2*X
+     Y ~~ .1*Y
+     C ~ .6*D
+     s ~ .7*1 + .2*C
+     s ~~ .1*s
+     missing ~ .3*C + .01*n_student
+     missing ~~ .5*missing + cor(.5)*C
+     visits ~ 1*1"
+  )
+  family <- list(missing = binomial("probit"), visits = "poisson")
+  m <- std(text, family = family)
+  # The others are the same as without them
+  alone <- std(two("Y ~ .4*X", "X ~~ .2*X\nY ~~ .1*Y\nC ~ .6*D"))
+  for (x in c("X", "Y")) expect_equal(psi(m, x), psi(alone, x))
+  expect_equal(psi(m, "Y"), 1 - .16 - .1)
+  expect_equal(psi(m, "C", "class"), .64)
+  # What was given for them is as it was given
+  expect_equal(psi(m, "missing", "class"), .5)
+  expect_equal(psi(m, "s", "class"), .1)
+  expect_equal(m$cov$class["missing", "C"], .5 * sqrt(.5) * .8)
+  p <- get_parameters(m)
+  expect_equal(p$value[p$outcome == "missing" & p$type == "mean"], -1)
+  # The link is kept when the variances are solved for again
+  expect_identical(check_family(as_family_list(m$family), m$variables), m$family)
+  set.seed(1)
+  d <- sim(m, list(class = 10, student = 5), center = TRUE)
+  expect_true(all(d$missing %in% 0:1))
+})
+
+test_that("a missing data equation has the coefficients that were given", {
+  skip_on_cran()
+  m <- std(
+    two("Y ~ .4*X\nmissing ~ -1*1 + .8*Y", "Y ~~ .1*Y\nX ~~ .2*X"),
+    family = list(missing = binomial)
+  )
+  set.seed(4)
+  d <- sim(m, list(class = 4000, student = 5), errors = FALSE)
+  expect_lt(abs(var(d$Y) - 1), .03)
+  fit <- summary(glm(missing ~ Y, family = binomial, data = d))$coefficients
+  expect_true(all(abs(fit[, 1] - c(-1, .8)) < 3 * fit[, 2]))
 })
 
 test_that("arguments are checked", {
@@ -89,6 +137,7 @@ test_that("the variances are announced and printed", {
   text <- two("Y ~ .5*X", "Y ~ .2*C\nY ~~ .2*Y")
   expect_snapshot(m <- ml_model(text, standardized = TRUE))
   expect_snapshot(print(quiet(text, standardized = TRUE)))
+  expect_snapshot(m <- ml_model("level: a\nY ~ .5*X\nB ~ .5*Y", list(B = binomial), standardized = TRUE))
 })
 
 test_that("a standardized model is simulated like one with the same variances", {

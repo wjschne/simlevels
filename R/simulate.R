@@ -147,7 +147,9 @@ sim_multilevel <- function(m, n, values = NULL, reps = 1, errors = TRUE, center 
   if (!is_count(min_size)) stop_model("`min_size` must be a whole number of at least 1.")
   if (!is_switch(errors)) stop_model("`errors` must be TRUE or FALSE.")
   if (!is_switch(center)) stop_model("`center` must be TRUE or FALSE.")
-  if (m$standardized && center) m <- read_model(m$text, standardized = TRUE, center = TRUE)
+  if (m$standardized && center) {
+    m <- read_model(m$text, as_family_list(m$family), standardized = TRUE, center = TRUE)
+  }
 
   plan <- make_plan(m, errors)
   plan$values <- values

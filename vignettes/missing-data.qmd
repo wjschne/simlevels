@@ -43,8 +43,6 @@ Here, students' vocabulary and their teacher's conscientiousness affect their re
 m <- ml_model('
 level: student
   Reading ~ .4*Vocab
-  Reading ~~ .7*Reading
-  Vocab   ~~ .8*Vocab
   mcar ~ -0.85*1
   mar  ~ -1*1 + 1*Vocab
   mnar ~ -1*1 + 1*Reading
@@ -52,9 +50,10 @@ level: class
   Reading ~ .2*Consc
   Reading ~~ .1*Reading
   Vocab   ~~ .2*Vocab
-  Consc   ~~ 1*Consc
-', family = list(mcar = binomial, mar = binomial, mnar = binomial))
+', family = list(mcar = binomial, mar = binomial, mnar = binomial), standardized = TRUE)
 ```
+
+With `standardized = TRUE`, vocabulary, conscientiousness, and reading each have a mean of 0 and a total variance of 1. The binary variables are not standardized.
 
 The equations of a binary variable are about the log odds that it is 1. Here, 1 means that the student's reading score is missing:
 
@@ -158,14 +157,13 @@ If a teacher does not fill out a questionnaire, the teacher's conscientiousness 
 #| label: class-level
 m_class <- ml_model('
 level: student
-  Reading ~~ .9*Reading
+  Reading ~ .4*Vocab
 level: class
   Reading ~ .2*Consc
   Reading ~~ .1*Reading
-  Consc     ~~ 1*Consc
-  Resources ~~ 1*Resources
+  Vocab   ~~ .2*Vocab
   no_response ~ -1*1 + -0.5*Resources
-', family = list(no_response = binomial))
+', family = list(no_response = binomial), standardized = TRUE)
 
 d_class <- sim_multilevel(m_class, n = list(class = 100, student = 20), errors = FALSE)
 d_class$Consc[d_class$no_response == 1] <- NA

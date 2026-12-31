@@ -46,7 +46,7 @@
 #' predict other variables at their own level. They cannot be predictors at a
 #' higher level yet, which would need their true cluster means.
 #'
-#' **Standardized models.** With `standardized = TRUE`, every variable has a mean
+#' **Standardized models.** With `standardized = TRUE`, every normal variable has a mean
 #' of 0 and a total variance of 1, over the units of the level where it belongs.
 #' For example, the scores of students vary within and between classes, and the
 #' two variances add up to 1. Then
@@ -62,8 +62,13 @@
 #' * It is an error if a variable's predictors and its variances at higher
 #'   levels already give it a variance of more than 1.
 #'
-#' Standardized models cannot have intercepts, random slopes, products, powers,
-#' cluster sizes as predictors, or binary and count variables yet.
+#' The equations of standardized variables cannot have intercepts, random slopes,
+#' products, powers, or cluster sizes yet.
+#'
+#' Binary and count variables are not standardized. Their equations are about
+#' the log odds or the log of the mean, as always, and can have intercepts and
+#' random slopes. An effect on them is for a predictor that is 1 total standard
+#' deviation higher. They cannot predict standardized variables yet.
 #'
 #' **Cluster sizes** can be predictors. The number of students in a class is
 #' `n_student`, which belongs to the class level.
@@ -76,7 +81,7 @@
 #'   returned as is
 #' @param family list of the families of binary and count variables, named by
 #'   variable (see Details). All other variables are normal.
-#' @param standardized does every variable have a total variance of 1? Default
+#' @param standardized does every normal variable have a total variance of 1? Default
 #'   is `FALSE` (see Details).
 #'
 #' @returns An object of class `ml_model`: a list with
@@ -152,7 +157,11 @@ read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE) {
   paths$level <- levels[paths$level]
   names(paths)[2] <- "outcome"
   variables$level <- levels[variables$level]
-  if (standardized) assumed <- assumed[assumed$level != variables$level[match(assumed$name, variables$name)], ]
+  if (standardized) {
+    solved <- assumed$name %in% standardized_names(variables, family$name) &
+      assumed$level == variables$level[match(assumed$name, variables$name)]
+    assumed <- assumed[!solved, ]
+  }
   m <- structure(
     list(
       levels = levels,

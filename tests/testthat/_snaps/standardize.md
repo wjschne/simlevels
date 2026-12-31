@@ -26,3 +26,11 @@
         Y = 0.2*C
         Residual SD: C = 1, Y = 0.447
 
+---
+
+    Code
+      m <- ml_model("level: a\nY ~ .5*X\nB ~ .5*Y", list(B = binomial), standardized = TRUE)
+    Message
+      Residual variances that give normal variables a total variance of 1:
+        at the a level: Y = 0.75, X = 1
+

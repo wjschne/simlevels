@@ -39,6 +39,13 @@ check_family <- function(family, variables) {
   out
 }
 
+# The `family` argument that gives the tibble
+as_family_list <- function(family) {
+  if (!nrow(family)) return(NULL)
+  out <- lapply(seq_len(nrow(family)), \(i) do.call(family$family[i], list(link = family$link[i]), envir = asNamespace("stats")))
+  stats::setNames(out, family$name)
+}
+
 # Expected values of the units of a variable from its linear predictor
 expected_value <- function(eta, f) {
   mu <- stats::make.link(f$link)$linkinv(eta)

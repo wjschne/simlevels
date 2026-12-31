@@ -426,7 +426,7 @@ If the effects and variances that you choose already add up to more than 1, an e
 
 The effects are in units of *total* standard deviations. Here, if a student's vocabulary is 1 standard deviation higher, we expect the student's reading to be .4 standard deviations higher, where both standard deviations are those of all students, not of students within a class. Software that standardizes each level separately, such as Mplus, gives different values.
 
-Standardized models cannot have intercepts, random slopes, products, cluster sizes as predictors, or binary and count variables yet.
+The equations of standardized variables cannot have intercepts, random slopes, products, or cluster sizes yet. Binary and count variables keep their own scale, such as the log odds, and their equations can have anything. They cannot predict standardized variables yet.
 
 # Many data sets
 

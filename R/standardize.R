@@ -1,28 +1,44 @@
 # Standardized models ----
 
-# What cannot be standardized yet, and what cannot be specified (MOD-9)
-check_standardized <- function(terms, variables, levels, family) {
-  paths <- terms[terms$type == "path", ]
+# Names of the variables with a total variance of 1: all but binary and count
+# variables, cluster sizes, and random slopes
+standardized_names <- function(variables, discrete) {
+  setdiff(variables$name[variables$type == "variable"], discrete)
+}
+
+# What cannot be standardized yet, and what cannot be specified (MOD-9). The
+# equations of binary and count variables, and of their random slopes, can have
+# anything, because no standardized variable depends on them.
+check_standardized <- function(terms, variables, levels, discrete) {
+  v <- standardized_names(variables, discrete)
+  paths <- terms[terms$type == "path" & terms$lhs %in% v, ]
   stop_unsupported <- function(...) stop_model("With `standardized = TRUE`, ", ...)
-  if (length(family)) {
-    stop_unsupported("the model cannot have binary or count variables yet, such as `", family[1], "`.")
+  for (i in seq_len(nrow(paths))) {
+    x <- intersect(paths$vars[[i]], discrete)
+    if (length(x)) {
+      stop_unsupported("binary and count variables cannot predict other variables yet, as `", x[1],
+                       "` predicts `", paths$lhs[i], "`.")
+    }
   }
   if (any(nzchar(paths$slope))) {
-    stop_unsupported("the model cannot have random slopes yet, such as `", paths$slope[nzchar(paths$slope)][1], "`.")
+    stop_unsupported("only binary and count variables can have random slopes yet, but `",
+                     paths$lhs[nzchar(paths$slope)][1], "` has `", paths$slope[nzchar(paths$slope)][1], "`.")
   }
   product <- lengths(paths$vars) > 1
   if (any(product)) {
-    stop_unsupported("the model cannot have products or powers yet, such as `",
-                     paste(paths$vars[product][[1]], collapse = ":"), "`.")
+    stop_unsupported("only binary and count variables can have products or powers in their equations yet, but `",
+                     paths$lhs[product][1], "` has `", paste(paths$vars[product][[1]], collapse = ":"), "`.")
   }
-  size <- variables$name[variables$type == "size"]
-  if (length(size)) stop_unsupported("cluster sizes cannot be predictors yet, such as `", size[1], "`.")
+  size <- intersect(unlist(paths$vars), variables$name[variables$type == "size"])
+  if (length(size)) {
+    stop_unsupported("cluster sizes can predict only binary and count variables yet, but `", size[1], "` predicts others.")
+  }
   intercept <- lengths(paths$vars) == 0 & paths$value != 0
   if (any(intercept)) {
-    stop_unsupported("every mean is 0. Remove the intercept of `", paths$lhs[intercept][1], "` at the ",
+    stop_unsupported("means are 0. Remove the intercept of `", paths$lhs[intercept][1], "` at the ",
                      levels[paths$level[intercept][1]], " level.")
   }
-  covs <- terms[terms$type == "cov", ]
+  covs <- terms[terms$type == "cov" & terms$lhs %in% v, ]
   home <- variables$level[match(covs$lhs, variables$name)]
   own <- covs$lhs == vapply(covs$vars, `[`, "", 1) & covs$level == home
   if (any(own)) {
@@ -36,7 +52,7 @@ check_standardized <- function(terms, variables, levels, family) {
 # belongs, so that its total variance is 1. `is_cor` has a matrix for each
 # level that says which covariances were given as correlations.
 standardize <- function(m, is_cor, center = FALSE) {
-  home <- home_levels(m)
+  home <- home_levels(m)[standardized_names(m$variables, m$family$name)]
   load <- residual_loadings(m, center)
   # A variable's residual affects itself and what it causes, so this order
   # solves causes first
@@ -90,12 +106,12 @@ check_solved <- function(s, level) {
   check_possible(s, level)
 }
 
-# Every variable is a weighted sum of the residuals of all levels. Returns a
+# Every standardized variable is a weighted sum of the residuals of all levels. Returns a
 # matrix of weights for each level, with a row for each variable. Follows the
 # rule in dev/ARCHITECTURE.md, as sim_once() does, for models with fixed
 # slopes and no products.
 residual_loadings <- function(m, center) {
-  home <- home_levels(m)
+  home <- home_levels(m)[standardized_names(m$variables, m$family$name)]
   top <- length(m$levels)
   at <- match(m$terms$level, m$levels)
   sources <- lapply(m$cov, rownames)
@@ -134,10 +150,11 @@ residual_loadings <- function(m, center) {
 }
 
 announce_solved <- function(m) {
-  home <- home_levels(m)
+  home <- home_levels(m)[standardized_names(m$variables, m$family$name)]
+  if (!length(home)) return(invisible())
   lines <- vapply(sort(unique(home)), function(l) {
     v <- names(home)[home == l]
     paste0("  at the ", m$levels[l], " level: ", paste(v, "=", format_number(diag(m$cov[[l]])[v]), collapse = ", "))
   }, "")
-  message("Residual variances that give every variable a total variance of 1:\n", paste(lines, collapse = "\n"))
+  message("Residual variances that give ", if (nrow(m$family)) "normal variables" else "every variable", " a total variance of 1:\n", paste(lines, collapse = "\n"))
 }
