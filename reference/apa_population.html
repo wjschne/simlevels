@@ -71,7 +71,8 @@ the name of an outcome for the values of its mixed model</p></dd>
 
 
 <dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
-<dd><p>a model of <code>outcome</code> fit with <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lme4::lmer()</a></code> or <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. If
+<dd><p>a model of <code>outcome</code> fit with <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lme4::lmer()</a></code> or <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, or with
+<code><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">lme4::glmer()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> if it is a binary or count variable. If
 <code>outcome</code> is <code>NULL</code>, it is the outcome of <code>fit</code>.</p></dd>
 
 
@@ -103,7 +104,10 @@ equations at a higher level. <code>apa7::apa_parameters(m)</code> gives the same
 <code>apa7::apa_parameters(fit)</code>, so <code><a href="https://wjschne.github.io/apa7/reference/apa_note.html" class="external-link">apa7::apa_note()</a></code> works. Terms of the fitted
 model that are not in the population model have no population value.</p>
 <p>The effects on a binary or count outcome are on the scale of its link, such
-as log odds. A table with a <code>fit</code> from <code><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">lme4::glmer()</a></code> is not supported yet.</p>
+as log odds, and so are the estimates in apa7's column <em>B</em>. Its columns of
+odds ratios (<em>OR</em>) and incidence rate ratios (<em>IRR</em>) are for the estimates
+only. The family and link of <code>fit</code> must be those of the model, because
+otherwise the values and the estimates would have different scales.</p>
 <p>Tables are formatted automatically in Quarto and R Markdown documents. Use
 <code><a href="https://wjschne.github.io/apa7/reference/apa_flextable.html" class="external-link">apa7::apa_flextable()</a></code> to change how they look.</p>
     </div>

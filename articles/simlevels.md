@@ -652,6 +652,28 @@ data.frame(
 #> Program           -1.0    -1.21
 ```
 
+[`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+works with these fits, too. The population values and *B* are both log
+odds. The odds ratios (*OR*) are for the estimates:
+
+``` r
+
+apa_population(m_dropout, fit = fit_dropout)
+```
+
+| Variable            | Population | B     | SE   | OR   | z     | p      |
+|---------------------|------------|-------|------|------|-------|--------|
+| Fixed effects       |            |       |      |      |       |        |
+|  Constant           | −2.00      | −2.28 | 0.29 | 0.10 | −7.77 | \<.001 |
+|  Absences           |  0.50      |  0.56 | 0.05 | 1.76 | 12.30 | \<.001 |
+|  GPA                | −0.60      | −0.47 | 0.08 | 0.63 | −6.00 | \<.001 |
+|  Program            | −1.00      | −1.21 | 0.21 | 0.30 | −5.65 | \<.001 |
+| Random effects (SD) |            |       |      |      |       |        |
+|  School             |            |       |      |      |       |        |
+|   Constant          |  1.00      |  0.77 |      |      |       |        |
+
+Table 4: Population Values and Estimates for a Binary Outcome
+
 ## Standardized models
 
 So far, we have chosen every variance ourselves. With

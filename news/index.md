@@ -8,6 +8,12 @@
   argument. The residual variances and intercepts are solved for. Binary
   and count variables keep their own scale, and cannot predict
   standardized variables yet.
+- [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+  puts population values beside the estimates of
+  [`lme4::glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits. It stops if the fit
+  and the model are on different scales, such as
+  [`lm()`](https://rdrr.io/r/stats/lm.html) with a binary outcome.
 - [`vignette("missing-data")`](https://wjschne.github.io/simlevels/articles/missing-data.md)
   simulates data that are missing completely at random, at random, and
   not at random, including class variables and dropout.

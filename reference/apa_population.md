@@ -29,8 +29,10 @@ apa_parameters(fit, ..., labels = NULL)
 
   a model of `outcome` fit with
   [`lme4::lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) or
-  [`lm()`](https://rdrr.io/r/stats/lm.html). If `outcome` is `NULL`, it
-  is the outcome of `fit`.
+  [`lm()`](https://rdrr.io/r/stats/lm.html), or with
+  [`lme4::glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) or
+  [`glm()`](https://rdrr.io/r/stats/glm.html) if it is a binary or count
+  variable. If `outcome` is `NULL`, it is the outcome of `fit`.
 
 - labels:
 
@@ -69,9 +71,11 @@ works. Terms of the fitted model that are not in the population model
 have no population value.
 
 The effects on a binary or count outcome are on the scale of its link,
-such as log odds. A table with a `fit` from
-[`lme4::glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) is not
-supported yet.
+such as log odds, and so are the estimates in apa7's column *B*. Its
+columns of odds ratios (*OR*) and incidence rate ratios (*IRR*) are for
+the estimates only. The family and link of `fit` must be those of the
+model, because otherwise the values and the estimates would have
+different scales.
 
 Tables are formatted automatically in Quarto and R Markdown documents.
 Use

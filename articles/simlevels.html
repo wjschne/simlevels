@@ -812,11 +812,113 @@ u_{j}^{\text{Dropout}} &amp;\sim N(0, 1) \\
 <span><span class="co">#&gt; GPA               -0.6    -0.47</span></span>
 <span><span class="co">#&gt; Program           -1.0    -1.21</span></span></code></pre></div>
 </div>
+<p><code><a href="../reference/apa_population.html">apa_population()</a></code> works with these fits, too. The population values and <em>B</em> are both log odds. The odds ratios (<em>OR</em>) are for the estimates:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/apa_population.html">apa_population</a></span><span class="op">(</span><span class="va">m_dropout</span>, fit <span class="op">=</span> <span class="va">fit_dropout</span><span class="op">)</span></span></code></pre></div>
+<div id="tbl-dropout" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl"><figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dropout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 4: Population Values and Estimates for a Binary Outcome
+</figcaption><div aria-describedby="tbl-dropout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="tabwid tabwid_left">
+<style>.cl-d8bad469{}.cl-fd7caf76{font-family:'Times New Roman';font-size:12pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-f148d26d{font-family:'Times New Roman';font-size:12pt;font-weight:normal;font-style:italic;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-7a9068f9{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-8dbfbcff{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-cce3222d{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:28.1pt;padding-right:25.1pt;line-height: 1.15;background-color:transparent;}.cl-b20f8857{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:11.1pt;padding-right:8.1pt;line-height: 1.15;background-color:transparent;}.cl-8de455e0{width:2.123in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-4d7a057f{width:1.166in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-26086b30{width:0.695in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-4cc892ec{width:0.563in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-5c351c82{width:2.123in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-5468bea7{width:1.166in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-1e166e02{width:0.695in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-0577707e{width:0.563in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-7cf3f6b0{width:0.695in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-91a204b3{width:2.123in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-dcf7d863{width:1.166in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-ccb47160{width:0.695in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-20e75bc6{width:0.563in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-7d6a7d40{width:0.695in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}</style>
+<table data-quarto-disable-processing="true" class="table cl-d8bad469">
+<thead><tr style="overflow-wrap:break-word;">
+<th class="cl-8de455e0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">Variable</span></p></th>
+<th class="cl-4d7a057f"><p class="cl-7a9068f9"><span class="cl-fd7caf76">Population</span></p></th>
+<th class="cl-26086b30"><p class="cl-7a9068f9"><span class="cl-f148d26d">B</span></p></th>
+<th class="cl-4cc892ec"><p class="cl-7a9068f9"><span class="cl-f148d26d">SE</span></p></th>
+<th class="cl-4cc892ec"><p class="cl-7a9068f9"><span class="cl-f148d26d">OR</span></p></th>
+<th class="cl-26086b30"><p class="cl-7a9068f9"><span class="cl-f148d26d">z</span></p></th>
+<th class="cl-26086b30"><p class="cl-7a9068f9"><span class="cl-f148d26d">p</span></p></th>
+</tr></thead>
+<tbody>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">Fixed</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">effects</span></p></td>
+<td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Constant</span></p></td>
+<td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76">−2.00</span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−2.28</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.29</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.10</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−7.77</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Absences</span></p></td>
+<td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76"> 0.50</span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76"> 0.56</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.05</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">1.76</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">12.30</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> GPA</span></p></td>
+<td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76">−0.60</span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−0.47</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.08</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.63</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−6.00</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> Program</span></p></td>
+<td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76">−1.00</span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76">−1.21</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.21</span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.30</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">−5.65</span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76">&lt;.001</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">Random</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">effects</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">(</span><span class="cl-f148d26d">SD</span><span class="cl-fd7caf76">)</span></p></td>
+<td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-5c351c82"><p class="cl-8dbfbcff"><span class="cl-fd7caf76"> School</span></p></td>
+<td class="cl-5468bea7"><p class="cl-cce3222d"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-1e166e02"><p class="cl-b20f8857"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-0577707e"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-7cf3f6b0"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-91a204b3"><p class="cl-8dbfbcff"><span class="cl-fd7caf76">  Constant</span></p></td>
+<td class="cl-dcf7d863"><p class="cl-cce3222d"><span class="cl-fd7caf76"> 1.00</span></p></td>
+<td class="cl-ccb47160"><p class="cl-b20f8857"><span class="cl-fd7caf76"> 0.77</span></p></td>
+<td class="cl-20e75bc6"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-20e75bc6"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-7d6a7d40"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+<td class="cl-7d6a7d40"><p class="cl-7a9068f9"><span class="cl-fd7caf76"></span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
 </section><section class="section level2"><h2 id="standardized-models">Standardized models<a class="anchor" aria-label="anchor" href="#standardized-models"></a>
 </h2>
 <p>So far, we have chosen every variance ourselves. With <code>standardized = TRUE</code>, every variable has a mean of 0 and a total variance of 1, and the residual variances that make this true are found for you:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ .4*Vocab</span></span>
@@ -841,7 +943,7 @@ u_{j}^{\text{Dropout}} &amp;\sim N(0, 1) \\
 </h3>
 <p>Random slopes keep the means and variances that you give them. Here, the effect of vocabulary is .3 on average, with a standard deviation of .1 (a variance of .01) among classes with equally conscientious teachers. It is smaller in classes with more conscientious teachers, who also have students with larger vocabularies:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_slopes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ rv("s_vocab")*Vocab</span></span>
@@ -866,7 +968,7 @@ u_{j}^{\text{Dropout}} &amp;\sim N(0, 1) \\
 <p>For a simulation study, use <code>reps</code>. All the data sets are in one tibble, and the <code>rep</code> column tells them apart. IDs start over in each data set, so fit the model to one <code>rep</code> at a time.</p>
 <p>How well are the effects in the first model estimated with only 30 classes of 10 students? One hundred data sets are enough to show how to find out. A real study would need more.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">many</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
 <span>  <span class="va">m</span>,</span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="fl">30</span>, student <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
@@ -897,7 +999,7 @@ u_{j}^{\text{Dropout}} &amp;\sim N(0, 1) \\
 </h2>
 <p>A student-level variable can also be a predictor at the class level. There, it is the <em>true mean</em> of the class: the mean that the class would have if it had infinitely many students.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ 2*Vocab</span></span>
