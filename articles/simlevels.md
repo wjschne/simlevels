@@ -512,11 +512,7 @@ level: person
   s_time ~ 2*1 + 3*treatment
   Score  ~~ 25*Score
   s_time ~~ 1*s_time
-')
-#> Variances not specified, so assumed:
-#>   1 at the occasion level: time
-#>   0 at the person level: time
-#>   1 at the person level: treatment
+', supplied = c("time", "treatment"))
 d_growth <- sim_multilevel(
   m_growth,
   n = list(person = 100, occasion = 5),
@@ -544,12 +540,12 @@ d_growth
 ```
 
 The model does not say anything about `time` and `treatment` except
-their effects.
+their effects. Naming them in `supplied` tells
 [`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md)
-cannot know that their values will be supplied, so its message lists a
-variance for each.
+that you will give their values later. Without it, the data would be the
+same, but the model would list a variance for each, which
 [`sim_multilevel()`](https://wjschne.github.io/simlevels/reference/sim_multilevel.md)
-does not use those variances.
+would not use.
 
 An entry in `values` can be
 
@@ -583,11 +579,9 @@ level: school
   Dropout  ~ -2*1 + -1*Program
   Dropout  ~~ 1*Dropout
 ',
-family = list(Absences = poisson, Dropout = binomial))
+family = list(Absences = poisson, Dropout = binomial), supplied = c("GPA", "Program"))
 #> Variances not specified, so assumed:
-#>   1 at the student level: GPA
-#>   0 at the school level: Absences, GPA
-#>   1 at the school level: Program
+#>   0 at the school level: Absences
 get_equations(m_dropout)
 ```
 
@@ -598,11 +592,9 @@ get_equations(m_dropout)
 \log(\lambda_{\text{Absences},ij}) &= 1.5 - 0.3\text{GPA}_{ij} \\
 \text{Dropout}_{ij} &\sim \text{Bernoulli}(\pi_{\text{Dropout},ij}) \\
 \text{logit}(\pi_{\text{Dropout},ij}) &= b_{\text{Dropout},j} + 0.5\text{Absences}_{ij} - 0.6\text{GPA}_{ij} \\
-\text{GPA}_{ij} &\sim N(0, 1) \\
 &\textbf{Level 2: school} \\
 b_{\text{Dropout},j} &= -2 - \text{Program}_{j} + u_{\text{Dropout},j} \\
-u_{\text{Dropout},j} &\sim N(0, 1) \\
-\text{Program}_{j} &\sim N(0, 1)
+u_{\text{Dropout},j} &\sim N(0, 1)
 \end{aligned}
 ```
 
@@ -616,9 +608,7 @@ Binary and count variables have no residual variance to specify, because
 it depends on the expected value. The random intercept of `Dropout` has
 a variance of 1 on the log odds scale.
 
-`GPA` and `Program` have no equations, so we can supply their values.
-(The equations above say that they are normal, which is what they would
-be otherwise.)
+`GPA` and `Program` have no equations, so we can supply their values:
 
 ``` r
 
@@ -770,6 +760,40 @@ This time, reading has an intercept. Large vocabularies are most common
 in the classes where they matter least, which would make the mean of
 reading -0.04 instead of 0. The intercept makes up for that. If `Consc`
 did not affect both the slope and `Vocab`, the intercept would be 0.
+
+### Growth and treatment effects
+
+Supplied values, such as times and treatment groups, keep their own
+units. The other variables have a mean of 0 and a total variance of 1
+*when all supplied values are 0*. Here, that is at time 0 in the control
+group:
+
+``` r
+
+m_growth_std <- ml_model('
+level: occasion
+  Score ~ rv("s_time")*time
+level: person
+  Score  ~ .5*treatment
+  s_time ~ .3*1
+  Score  ~~ .5*Score
+  s_time ~~ .04*s_time
+', standardized = TRUE, supplied = c("time", "treatment"))
+#> Residual variances that give normal variables a total variance of 1 when time and treatment are 0:
+#>   at the occasion level: Score = 0.5
+```
+
+The effect of the treatment is half of the standard deviation of people
+who are measured at the same time in the same group, at time 0. That is
+like Cohen’s *d*. On average, scores grow by .3 of these standard
+deviations per occasion.
+
+The variance is 1 only at time 0. Because people grow at different
+rates, it is 1 + .04 × 4² = 1.64 at time 4. To have a variance of 1 at
+the last occasion instead, make that occasion time 0, with times such as
+`-4:0`.
+
+### What is not standardized
 
 Binary and count variables are not standardized. Their equations are
 about their own scale, such as the log odds. For now, they cannot

@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">simlevels</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/wjschne/simlevels/blob/v0.2.0/vignettes/simlevels.qmd" class="external-link"><code>vignettes/simlevels.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/wjschne/simlevels/blob/main/vignettes/simlevels.qmd" class="external-link"><code>vignettes/simlevels.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -709,11 +709,7 @@ Table 3: Population Values and Estimates
 <span><span class="st">  s_time ~ 2*1 + 3*treatment</span></span>
 <span><span class="st">  Score  ~~ 25*Score</span></span>
 <span><span class="st">  s_time ~~ 1*s_time</span></span>
-<span><span class="st">'</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Variances not specified, so assumed:</span></span>
-<span><span class="co">#&gt;   1 at the occasion level: time</span></span>
-<span><span class="co">#&gt;   0 at the person level: time</span></span>
-<span><span class="co">#&gt;   1 at the person level: treatment</span></span>
+<span><span class="st">'</span>, supplied <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"treatment"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">d_growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
 <span>  <span class="va">m_growth</span>,</span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>person <span class="op">=</span> <span class="fl">100</span>, occasion <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
@@ -739,7 +735,7 @@ Table 3: Population Values and Estimates
 <span><span class="co">#&gt; 10      2  56.8     4         0          5</span></span>
 <span><span class="co">#&gt; # ℹ 490 more rows</span></span></code></pre></div>
 </div>
-<p>The model does not say anything about <code>time</code> and <code>treatment</code> except their effects. <code><a href="../reference/ml_model.html">ml_model()</a></code> cannot know that their values will be supplied, so its message lists a variance for each. <code><a href="../reference/sim_multilevel.html">sim_multilevel()</a></code> does not use those variances.</p>
+<p>The model does not say anything about <code>time</code> and <code>treatment</code> except their effects. Naming them in <code>supplied</code> tells <code><a href="../reference/ml_model.html">ml_model()</a></code> that you will give their values later. Without it, the data would be the same, but the model would list a variance for each, which <code><a href="../reference/sim_multilevel.html">sim_multilevel()</a></code> would not use.</p>
 <p>An entry in <code>values</code> can be</p>
 <ul>
 <li>a vector with the values in every cluster, such as <code>0:4</code>, if the clusters all have that size</li>
@@ -759,32 +755,28 @@ Table 3: Population Values and Estimates
 <span><span class="st">  Dropout  ~ -2*1 + -1*Program</span></span>
 <span><span class="st">  Dropout  ~~ 1*Dropout</span></span>
 <span><span class="st">'</span>,</span>
-<span>family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Absences <span class="op">=</span> <span class="va">poisson</span>, Dropout <span class="op">=</span> <span class="va">binomial</span><span class="op">)</span><span class="op">)</span></span>
+<span>family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Absences <span class="op">=</span> <span class="va">poisson</span>, Dropout <span class="op">=</span> <span class="va">binomial</span><span class="op">)</span>, supplied <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GPA"</span>, <span class="st">"Program"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Variances not specified, so assumed:</span></span>
-<span><span class="co">#&gt;   1 at the student level: GPA</span></span>
-<span><span class="co">#&gt;   0 at the school level: Absences, GPA</span></span>
-<span><span class="co">#&gt;   1 at the school level: Program</span></span>
+<span><span class="co">#&gt;   0 at the school level: Absences</span></span>
 <span><span class="fu"><a href="../reference/get_equations.html">get_equations</a></span><span class="op">(</span><span class="va">m_dropout</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mtext mathvariant="bold">𝐋𝐞𝐯𝐞𝐥 𝟏: 𝐬𝐭𝐮𝐝𝐞𝐧𝐭</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mtext mathvariant="normal">Absences</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>λ</mi><mrow><mtext mathvariant="normal">Absences</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>λ</mi><mrow><mtext mathvariant="normal">Absences</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>1.5</mn><mo>−</mo><mn>0.3</mn><msub><mtext mathvariant="normal">GPA</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mtext mathvariant="normal">Dropout</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mtext mathvariant="normal">Bernoulli</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>π</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">logit</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>π</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>b</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>j</mi></mrow></msub><mo>+</mo><mn>0.5</mn><msub><mtext mathvariant="normal">Absences</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mn>0.6</mn><msub><mtext mathvariant="normal">GPA</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mtext mathvariant="normal">GPA</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mtext mathvariant="bold">𝐋𝐞𝐯𝐞𝐥 𝟐: 𝐬𝐜𝐡𝐨𝐨𝐥</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>b</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>−</mi><mn>2</mn><mo>−</mo><msub><mtext mathvariant="normal">Program</mtext><mi>j</mi></msub><mo>+</mo><msub><mi>u</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>u</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mtext mathvariant="normal">Program</mtext><mi>j</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mtext mathvariant="bold">𝐋𝐞𝐯𝐞𝐥 𝟏: 𝐬𝐭𝐮𝐝𝐞𝐧𝐭</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mtext mathvariant="normal">Absences</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mtext mathvariant="normal">Poisson</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>λ</mi><mrow><mtext mathvariant="normal">Absences</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>λ</mi><mrow><mtext mathvariant="normal">Absences</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>1.5</mn><mo>−</mo><mn>0.3</mn><msub><mtext mathvariant="normal">GPA</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mtext mathvariant="normal">Dropout</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mtext mathvariant="normal">Bernoulli</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>π</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">logit</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>π</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>b</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>j</mi></mrow></msub><mo>+</mo><mn>0.5</mn><msub><mtext mathvariant="normal">Absences</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mn>0.6</mn><msub><mtext mathvariant="normal">GPA</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mtext mathvariant="bold">𝐋𝐞𝐯𝐞𝐥 𝟐: 𝐬𝐜𝐡𝐨𝐨𝐥</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>b</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>−</mi><mn>2</mn><mo>−</mo><msub><mtext mathvariant="normal">Program</mtext><mi>j</mi></msub><mo>+</mo><msub><mi>u</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>u</mi><mrow><mtext mathvariant="normal">Dropout</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
 \begin{aligned}
 &amp;\textbf{Level 1: student} \\
 \text{Absences}_{ij} &amp;\sim \text{Poisson}(\lambda_{\text{Absences},ij}) \\
 \log(\lambda_{\text{Absences},ij}) &amp;= 1.5 - 0.3\text{GPA}_{ij} \\
 \text{Dropout}_{ij} &amp;\sim \text{Bernoulli}(\pi_{\text{Dropout},ij}) \\
 \text{logit}(\pi_{\text{Dropout},ij}) &amp;= b_{\text{Dropout},j} + 0.5\text{Absences}_{ij} - 0.6\text{GPA}_{ij} \\
-\text{GPA}_{ij} &amp;\sim N(0, 1) \\
 &amp;\textbf{Level 2: school} \\
 b_{\text{Dropout},j} &amp;= -2 - \text{Program}_{j} + u_{\text{Dropout},j} \\
-u_{\text{Dropout},j} &amp;\sim N(0, 1) \\
-\text{Program}_{j} &amp;\sim N(0, 1)
+u_{\text{Dropout},j} &amp;\sim N(0, 1)
 \end{aligned}
 </annotation></semantics></math></p>
 </div>
 </div>
 <p>As in <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, the equations are about a function of the expected value. By default, that is the log odds for a binary variable and the log of the mean for a count. For another link, use the family with its link, such as <code>binomial("probit")</code> or <code>poisson("identity")</code>.</p>
 <p>Binary and count variables have no residual variance to specify, because it depends on the expected value. The random intercept of <code>Dropout</code> has a variance of 1 on the log odds scale.</p>
-<p><code>GPA</code> and <code>Program</code> have no equations, so we can supply their values. (The equations above say that they are normal, which is what they would be otherwise.)</p>
+<p><code>GPA</code> and <code>Program</code> have no equations, so we can supply their values:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_dropout</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
@@ -982,13 +974,34 @@ Table 4: Population Values and Estimates for a Binary Outcome
 <span><span class="co">#&gt;   at the class level: Reading = 0.04</span></span></code></pre></div>
 </div>
 <p>This time, reading has an intercept. Large vocabularies are most common in the classes where they matter least, which would make the mean of reading -0.04 instead of 0. The intercept makes up for that. If <code>Consc</code> did not affect both the slope and <code>Vocab</code>, the intercept would be 0.</p>
+</section><section class="level2"><h3 id="growth-and-treatment-effects">Growth and treatment effects<a class="anchor" aria-label="anchor" href="#growth-and-treatment-effects"></a>
+</h3>
+<p>Supplied values, such as times and treatment groups, keep their own units. The other variables have a mean of 0 and a total variance of 1 <em>when all supplied values are 0</em>. Here, that is at time 0 in the control group:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">m_growth_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
+<span><span class="st">level: occasion</span></span>
+<span><span class="st">  Score ~ rv("s_time")*time</span></span>
+<span><span class="st">level: person</span></span>
+<span><span class="st">  Score  ~ .5*treatment</span></span>
+<span><span class="st">  s_time ~ .3*1</span></span>
+<span><span class="st">  Score  ~~ .5*Score</span></span>
+<span><span class="st">  s_time ~~ .04*s_time</span></span>
+<span><span class="st">'</span>, standardized <span class="op">=</span> <span class="cn">TRUE</span>, supplied <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"treatment"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Residual variances that give normal variables a total variance of 1 when time and treatment are 0:</span></span>
+<span><span class="co">#&gt;   at the occasion level: Score = 0.5</span></span></code></pre></div>
+</div>
+<p>The effect of the treatment is half of the standard deviation of people who are measured at the same time in the same group, at time 0. That is like Cohen’s <em>d</em>. On average, scores grow by .3 of these standard deviations per occasion.</p>
+<p>The variance is 1 only at time 0. Because people grow at different rates, it is 1 + .04 × 4² = 1.64 at time 4. To have a variance of 1 at the last occasion instead, make that occasion time 0, with times such as <code>-4:0</code>.</p>
+</section><section class="level2"><h3 id="what-is-not-standardized">What is not standardized<a class="anchor" aria-label="anchor" href="#what-is-not-standardized"></a>
+</h3>
 <p>Binary and count variables are not standardized. Their equations are about their own scale, such as the log odds. For now, they cannot predict standardized variables, and neither can cluster sizes.</p>
 </section></section><section class="section level2"><h2 id="many-data-sets">Many data sets<a class="anchor" aria-label="anchor" href="#many-data-sets"></a>
 </h2>
 <p>For a simulation study, use <code>reps</code>. All the data sets are in one tibble, and the <code>rep</code> column tells them apart. IDs start over in each data set, so fit the model to one <code>rep</code> at a time.</p>
 <p>How well are the effects in the first model estimated with only 30 classes of 10 students? One hundred data sets are enough to show how to find out. A real study would need more.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">many</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
 <span>  <span class="va">m</span>,</span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="fl">30</span>, student <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
@@ -1019,7 +1032,7 @@ Table 4: Population Values and Estimates for a Binary Outcome
 </h2>
 <p>A student-level variable can also be a predictor at the class level. There, it is the <em>true mean</em> of the class: the mean that the class would have if it had infinitely many students.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ 2*Vocab</span></span>
@@ -1191,7 +1204,8 @@ Table 4: Population Values and Estimates for a Binary Outcome
       }
     }
   });
-  </script></main>
+  </script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside>
 </div>
 
 

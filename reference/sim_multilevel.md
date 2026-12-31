@@ -122,7 +122,10 @@ count variables), so that the effect at a higher level is the
 **Standardized models.** The residual variances that give every variable
 a total variance of 1 depend on `center`. They are solved for again if
 `center = TRUE`, so they can differ from those in the model, which are
-for `center = FALSE`. `values` cannot be used with a standardized model.
+for `center = FALSE`. Variables in `values` must be named in the
+`supplied` argument of
+[`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md),
+because the variances depend on them.
 
 **Singular fits.** A mixed model has a singular fit if an estimated
 variance of a random effect is 0, or if random effects are estimated to

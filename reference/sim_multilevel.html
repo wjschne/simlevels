@@ -11,7 +11,7 @@ the equations."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">simlevels</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ the equations."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Simulate multilevel data</h1>
-      <small class="dont-index">Source: <a href="https://github.com/wjschne/simlevels/blob/v0.2.0/R/simulate.R" class="external-link"><code>R/simulate.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/wjschne/simlevels/blob/main/R/simulate.R" class="external-link"><code>R/simulate.R</code></a></small>
       <div class="d-none name"><code>sim_multilevel.Rd</code></div>
     </div>
 
@@ -144,7 +144,8 @@ effect.</p>
 <p><strong>Standardized models.</strong> The residual variances that give every variable a
 total variance of 1 depend on <code>center</code>. They are solved for again if
 <code>center = TRUE</code>, so they can differ from those in the model, which are for
-<code>center = FALSE</code>. <code>values</code> cannot be used with a standardized model.</p>
+<code>center = FALSE</code>. Variables in <code>values</code> must be named in the <code>supplied</code>
+argument of <code><a href="ml_model.html">ml_model()</a></code>, because the variances depend on them.</p>
 <p><strong>Singular fits.</strong> A mixed model has a singular fit if an estimated variance
 of a random effect is 0, or if random effects are estimated to be perfectly
 correlated. A warning says so if at least 25% of data sets from a design are

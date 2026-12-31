@@ -1,5 +1,16 @@
 # Changelog
 
+## simlevels (development version)
+
+- [`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md)
+  has a new argument, `supplied`, for the names of variables whose
+  values will be supplied to
+  [`sim_multilevel()`](https://wjschne.github.io/simlevels/reference/sim_multilevel.md),
+  such as times and treatment groups. Standardized models can now have
+  them: the other variables have means of 0 and total variances of 1
+  when the supplied values are 0. In other models, it is optional, and
+  leaves their variances out of messages, equations, and parameters.
+
 ## simlevels 0.2.0
 
 - [`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md)

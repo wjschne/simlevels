@@ -6,7 +6,7 @@ be simulated from it.
 ## Usage
 
 ``` r
-ml_model(m, family = NULL, standardized = FALSE)
+ml_model(m, family = NULL, standardized = FALSE, supplied = NULL)
 ```
 
 ## Arguments
@@ -26,6 +26,14 @@ ml_model(m, family = NULL, standardized = FALSE)
   does every normal variable have a total variance of 1? Default is
   `FALSE` (see Details).
 
+- supplied:
+
+  names of the variables with values that will be supplied to
+  [`sim_multilevel()`](https://wjschne.github.io/simlevels/reference/sim_multilevel.md)
+  (see Details). This is needed only if the model is standardized.
+  Otherwise, it leaves their variances out of the model and its
+  messages.
+
 ## Value
 
 An object of class `ml_model`: a list with
@@ -44,6 +52,8 @@ An object of class `ml_model`: a list with
 - `family`: a tibble of the binary and count variables
 
 - `standardized`: is the model standardized?
+
+- `supplied`: names of the variables with supplied values
 
 - `text`: the model syntax
 
@@ -127,6 +137,18 @@ intercepts and random slopes. An effect on them is for a predictor that
 is 1 total standard deviation higher. They cannot predict standardized
 variables or their random slopes yet, and neither can cluster sizes.
 
+**Supplied values.** Variables such as times and treatment groups can
+have values that you give to
+[`sim_multilevel()`](https://wjschne.github.io/simlevels/reference/sim_multilevel.md).
+Name them in `supplied`, so that the model has no variances for them. In
+a standardized model, they keep their own units, and the other variables
+have means of 0 and total variances of 1 *when all supplied values are
+0*. For example, if a treatment group is 1 and a control group is 0, an
+effect of .5 is half of the standard deviation within a group. If scores
+change over time, their mean and variance are 0 and 1 at time 0, and can
+differ at other times. To standardize scores at another time, make it
+time 0.
+
 **Cluster sizes** can be predictors. The number of students in a class
 is `n_student`, which belongs to the class level.
 
@@ -189,4 +211,31 @@ ml_model('
 #>   Variables: Consc
 #>   Reading = 0.2*Consc
 #>   Residual SD: Consc = 1, Reading = 0.316, Vocab = 0.447
+
+# Scores have a variance of 1 at time 0 in the control group
+ml_model('
+  level: occasion
+    Score ~ rv("s_time")*time
+  level: person
+    Score ~ .5*treatment
+    s_time ~ .3*1
+    Score ~~ .5*Score
+    s_time ~~ .04*s_time
+', standardized = TRUE, supplied = c("time", "treatment"))
+#> Residual variances that give normal variables a total variance of 1 when time and treatment are 0:
+#>   at the occasion level: Score = 0.5
+#> <ml_model> 2 levels: occasion < person (standardized)
+#> Supplied values: time, treatment
+#> 
+#> occasion
+#>   Variables: Score, time
+#>   Score = s_time*time
+#>   Residual SD: Score = 0.707
+#> 
+#> person
+#>   Variables: treatment
+#>   Random slopes: s_time
+#>   Score = 0.5*treatment
+#>   s_time = 0.3
+#>   Residual SD: Score = 0.707, s_time = 0.2
 ```
