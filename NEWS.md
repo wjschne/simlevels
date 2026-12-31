@@ -1,6 +1,6 @@
 # simlevels (development version)
 
-- `ml_model()` can make standardized models, in which every normal variable has a mean of 0 and a total variance of 1, with its new `standardized` argument. The residual variances are solved for. Standardized variables cannot have random slopes or products in their equations yet, and binary and count variables cannot predict them yet.
+- `ml_model()` can make standardized models, in which every normal variable has a mean of 0 and a total variance of 1, with its new `standardized` argument. The residual variances and intercepts are solved for. Binary and count variables keep their own scale, and cannot predict standardized variables yet.
 - `vignette("missing-data")` simulates data that are missing completely at random, at random, and not at random, including class variables and dropout.
 
 # simlevels 0.1.0

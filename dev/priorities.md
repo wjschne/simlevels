@@ -60,10 +60,10 @@ None.
 - [ ] `apa_population()` beside fits from `glmer()` and `glm()`
 - [x] **Supplied values for predictors that have no equation**, such as times and treatment groups: `values` in `sim_multilevel()` (MOD-10, 2026-12-30). A function is called once per cluster of the level above, and once at the highest level, which suits both `time` and `intervention`
 - [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
-- [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE)
+- [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE). The polynomials in `moments.R` may give these means
 - [x] Standardized coefficients (MOD-9) for models with fixed slopes: `standardized` in `ml_model()` (2026-12-31)
 - [x] Binary and count variables in standardized models, if they do not predict standardized variables (2026-12-31)
-- [ ] Random slopes in standardized models. They look possible: with a slope independent of its predictor, a formula matched the simulated variance (`dev/checks/standardized.R`)
+- [x] Random slopes, products, and powers in standardized models (2026-12-31). Slopes keep the values that they are given, and intercepts are solved for so that means are 0
 - [ ] Binary and count variables that predict standardized variables, which needs their variances
 - [ ] Non-normal residuals and ordinal outcomes
 - [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10

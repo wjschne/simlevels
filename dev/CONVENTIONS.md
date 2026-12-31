@@ -46,8 +46,10 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 
 - The residual variance at that level is solved for, so setting it is an error. A message lists the solutions, as it does defaults (MOD-4).
 - Residual variances at higher levels are set by the user, and are 0 if omitted.
-- In the equations of standardized variables, nonzero intercepts, random slopes, products, cluster sizes, and binary and count variables are errors for now. So are supplied values anywhere.
-- Binary and count variables are not standardized, and their equations and random slopes can have anything, because nothing standardized depends on them.
+- The intercept is solved for too, so setting one other than 0 is an error. It is at the highest level, and is left out if it is 0. Products, powers, and predictors that affect both a slope and its predictor make it differ from 0.
+- The mean and variance of a random slope are as given, not solved for.
+- Cluster sizes and binary and count variables cannot predict standardized variables or their slopes for now. Supplied values are errors anywhere.
+- Binary and count variables are not standardized, and their equations can have anything, because nothing standardized depends on them.
 - `cor()` stays a correlation of residuals, and a covariance stays a covariance, whatever the variances turn out to be.
 - If a variable's effects and higher-level variances exceed 1, the error names the variable and the excess.
 - The solution depends on `center`. The model has the one for `center = FALSE`, and `sim_multilevel(center = TRUE)` solves again.

@@ -34,3 +34,14 @@
       Residual variances that give normal variables a total variance of 1:
         at the a level: Y = 0.75, X = 1
 
+---
+
+    Code
+      m <- ml_model("level: a\nY ~ .3*X:X\nlevel: b\nY ~~ .1*Y\nX ~~ .2*X",
+        standardized = TRUE)
+    Message
+      Residual variances that give every variable a total variance of 1:
+        at the a level: Y = 0.72, X = 0.8
+      Intercepts that give them a mean of 0:
+        at the b level: Y = -0.3
+

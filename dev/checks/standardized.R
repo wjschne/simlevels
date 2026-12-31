@@ -4,19 +4,24 @@
 pkgload::load_all(quiet = TRUE)
 reps <- as.integer(c(commandArgs(TRUE), 60)[1])
 
-# Variances of the simulated variables over the units of each one's own level,
-# with a z that takes the clusters into account: each data set is one of 10
+# Means and variances of the simulated variables over the units of each one's own
+# level, with a z that takes the clusters into account: each data set is one of 10
 check <- function(text, center, sizes) {
   m <- if (center) read_model(text, standardized = TRUE, center = TRUE) else suppressMessages(ml_model(text, standardized = TRUE))
-  home <- home_levels(m)
-  v <- names(home)
+  v <- standardized_names(m$variables, m$family$name)
+  home <- home_levels(m)[v]
   one <- function(i) {
     d <- suppressWarnings(sim_multilevel(m, sizes, errors = FALSE, center = center))
-    vapply(v, \(x) mean((if (home[[x]] == 1) d[[x]] else d[[x]][!duplicated(d[[m$levels[home[[x]]]]])])^2), 1)
+    vapply(v, \(x) {
+      y <- if (home[[x]] == 1) d[[x]] else d[[x]][!duplicated(d[[m$levels[home[[x]]]]])]
+      c(mean(y), mean(y^2))
+    }, c(0, 0))
   }
-  s <- matrix(vapply(1:10, one, numeric(length(v))), length(v))
+  s <- array(vapply(1:10, one, matrix(0, 2, length(v))), c(2, length(v), 10))
+  z <- \(a, expected) (rowMeans(a) - expected) / (apply(a, 1, sd) / sqrt(10))
+  part <- \(k) matrix(s[k, , ], length(v))
   data.frame(variable = v, residual = vapply(v, \(x) m$cov[[home[[x]]]][x, x], 1),
-             simulated = rowMeans(s), z = (rowMeans(s) - 1) / (apply(s, 1, sd) / sqrt(10)))
+             mean = rowMeans(part(1)), variance = rowMeans(part(2)), z_mean = z(part(1), 0), z_var = z(part(2), 1))
 }
 
 models <- list(
@@ -53,7 +58,28 @@ models <- list(
       Y ~ .5*X
       Y ~~ cor(.3)*X
     level: class
-      Y ~~ .2*Y"
+      Y ~~ .2*Y",
+  "cross-level interaction" = "
+    level: student
+      Y ~ rv('s')*X
+    level: class
+      X ~ .4*W
+      X ~~ .1*X
+      s ~ .3*1 + .3*W
+      s ~~ .05*s
+      Y ~ .3*W
+      Y ~~ .1*Y",
+  "chain of random slopes" = "
+    level: student
+      M ~ rv('s1')*X
+      Y ~ .2*X + rv('s2')*M
+    level: class
+      s1 ~ .4*1 + .2*W
+      s2 ~ .3*1 + -.2*W
+      s1 ~~ .08*s1 + cor(.5)*s2
+      s2 ~~ .08*s2
+      X ~~ .2*X
+      Y ~ .2*M"
 )
 n <- list(two = list(class = 2000, student = 8), three = list(school = 1000, class = 4, student = 5))
 set.seed(1)
@@ -64,43 +90,46 @@ for (i in names(models)) for (center in c(FALSE, TRUE)) {
 }
 
 # Random models: 4 student variables and 2 class variables in 3 levels, with
-# random effects, correlations, contextual effects, and centering
+# random effects, correlations, contextual effects, random slopes, cross-level
+# interactions, products, and centering
 random_model <- function() {
   b <- \(k = 1) round(runif(k, -.35, .35), 2)
   some <- \(x, p = .6) paste(x[runif(length(x)) < p], collapse = "\n")
   paste0(
     "level: student\n A ~~ ", b(), "*B\n",
-    some(paste0("C ~ ", b(2), "*", c("A", "B"))), "\n", some(paste0("D ~ ", b(3), "*", c("A", "B", "C"))), "\n",
-    " D ~~ cor(", b(), ")*C",
+    some(paste0("C ~ ", b(2), "*", c("A", "B"))), "\n", some(paste0("D ~ ", b(), "*B")), "\n",
+    " D ~~ cor(", b(), ")*C\n D ~ rv('s')*A + rv('t')*C\n", some(paste0("D ~ ", b(2) / 2, "*", c("A:B", "A:A"))),
     "\nlevel: class\n A ~~ .2*A\n B ~~ .1*B\n A ~~ cor(", b(), ")*B\n P ~~ cor(", b(), ")*A\n",
     some(paste0("Q ~ ", b(2), "*", c("P", "A"))), "\n",
     some(paste0("D ~ ", b(5), "*", c("A", "B", "C", "P", "Q"))), "\n C ~ ", b(), "*P\n D ~~ .1*D",
-    "\nlevel: school\n A ~~ .05*A\n P ~~ .1*P\n R ~~ cor(", b(), ")*P\n D ~ ", b(), "*R\n D ~~ .05*D"
+    "\n s ~ ", b(), "*P\n s ~~ .04*s + cor(", b(), ")*A\n t ~ ", b(), "*Q\n t ~~ .03*t + cor(", b(), ")*s + cor(", b(), ")*D",
+    "\nlevel: school\n A ~~ .05*A\n P ~~ .1*P\n R ~~ cor(", b(), ")*P\n D ~ ", b(), "*R\n D ~~ .05*D\n",
+    " s ~ ", b(), "*1 + ", b() / 2, "*R\n t ~ ", b(), "*1\n t ~~ .02*t"
   )
 }
 one <- function(i) {
   set.seed(i)
   text <- random_model()
   out <- tryCatch(check(text, i %% 2 == 0, list(school = 1000, class = 4, student = 5)), error = conditionMessage)
-  if (is.character(out)) data.frame(model = i, variable = out, residual = NA, simulated = NA, z = NA) else cbind(model = i, out)
+  if (is.character(out)) data.frame(model = i, variable = out, residual = NA, mean = NA, variance = NA, z_mean = NA, z_var = NA) else cbind(model = i, out)
 }
 cl <- parallel::makeCluster(min(8, max(1, parallel::detectCores() - 2)))
 invisible(parallel::clusterEvalQ(cl, suppressMessages(pkgload::load_all(quiet = TRUE))))
 parallel::clusterExport(cl, c("check", "random_model"))
 x <- do.call(rbind, parallel::parLapplyLB(cl, seq_len(reps), one))
 parallel::stopCluster(cl)
-refused <- is.na(x$z)
+refused <- is.na(x$variance)
 cat("\n", reps, " random models, ", sum(refused), " refused:\n", sep = "")
 print(unique(x$variable[refused]))
 x <- x[!refused, ]
-cat(nrow(x), "variances: mean =", round(mean(x$simulated), 4), "; range =", round(range(x$simulated), 3),
-    "\nSD of z =", round(sd(x$z), 2), "(1.13 expected, for t with 9 df); largest |z| =", round(max(abs(x$z)), 2), "\n")
-
-# For later: random slopes are not supported yet
-cat("\nRandom slope with mean .3 and SD .3: variance of Y other than its residual, by the mean of X\n")
-for (mu in c(0, 1, 3)) {
-  m <- suppressMessages(ml_model(paste0(
-    "level: a\n Y ~ rv('s')*X\n Y ~~ 0*Y\n X ~~ 1*X\nlevel: b\n X ~ ", mu, "*1\n s ~ .3*1\n s ~~ .09*s")))
-  y <- suppressWarnings(sim_multilevel(m, list(b = 40000, a = 5), errors = FALSE))$Y
-  cat("  mean", mu, ": simulated", round(var(y), 3), " formula", .3^2 + .09 * (1 + mu^2), "\n")
+for (k in c("mean", "variance")) {
+  z <- x[[if (k == "mean") "z_mean" else "z_var"]]
+  cat(nrow(x), " ", k, "s: average = ", round(mean(x[[k]]), 4), "; range = ", paste(round(range(x[[k]]), 3), collapse = " to "),
+      "; SD of z = ", round(sd(z), 2), " (1.13 expected, for t with 9 df); largest |z| = ", round(max(abs(z)), 2), "\n", sep = "")
 }
+y <- x[x$variable == "D", ]
+cat("Of these, for the outcome with random slopes: average variance =", round(mean(y$variance), 4), "; SD of z =", round(sd(y$z_var), 2), "\n")
+cat("Seconds to standardize one random model:", round(system.time(for (i in 1:10) {
+  set.seed(i)
+  try(read_model(random_model(), standardized = TRUE), silent = TRUE)
+})[[3]] / 10, 2), "\n")

@@ -50,6 +50,70 @@ test_that("a variable with no residual is possible", {
   expect_equal(psi(m, "Y", "a"), 0)
 })
 
+test_that("random slopes add variance, and keep the values that were given", {
+  # E(s^2) * var(X) = (.3^2 + .09) * 1
+  m <- std(two("Y ~ rv('s')*X", "s ~ .3*1\ns ~~ .09*s\nX ~~ .2*X\nY ~~ .1*Y"))
+  expect_equal(psi(m, "Y"), 1 - (.09 + .09) - .1)
+  expect_equal(psi(m, "s", "class"), .09)
+  # Correlated with the random intercept, which does not matter if X has a mean of 0
+  m <- std(two("Y ~ rv('s')*X", "s ~ .3*1\ns ~~ .09*s\nX ~~ .2*X\nY ~~ .1*Y + cor(.6)*s"))
+  expect_equal(psi(m, "Y"), 1 - .18 - .1)
+  # Centered: only the variance of X within classes
+  m <- read_model(two("Y ~ rv('s')*X", "s ~ .3*1\ns ~~ .09*s\nX ~~ .2*X\nY ~~ .1*Y"), standardized = TRUE, center = TRUE)
+  expect_equal(psi(m, "Y"), 1 - .18 * .8 - .1)
+})
+
+test_that("intercepts make means 0", {
+  # s = .3 + .2W and X = .5W + e, so E(sX) = .2 * .5. Then
+  # var(sX) = .3^2 + .2^2 * E(W^2 X^2) - .1^2, where E(W^2 X^2) = 1 + 2 * .5^2
+  m <- std(two("Y ~ rv('s')*X", "s ~ .3*1 + .2*W\nX ~ .5*W"))
+  p <- get_parameters(m)
+  intercept <- p$value[p$outcome == "Y" & p$type == "mean"]
+  expect_equal(intercept, -.1)
+  expect_equal(psi(m, "Y"), 1 - (.09 + .04 * 1.5 - .01))
+  p <- get_parameters(m, "Y")
+  expect_equal(p$value[p$term %in% "(Intercept)"], -.1)
+  # The mean of an outcome is 0 when it is a predictor
+  m <- std("level: a\nM ~ .3*X:X\nY ~ .4*M")
+  p <- get_parameters(m)
+  expect_equal(p$value[p$type == "mean"], -.3)
+  expect_equal(p$outcome[p$type == "mean"], "M")
+})
+
+test_that("powers and products are counted", {
+  # var(X^2) = 2, and X^2 and X:Z have no correlation with X
+  m <- std("level: a\nY ~ .3*X + .2*X:X + .4*X:Z\nX ~~ .5*Z")
+  # X and Z have a correlation of .5: var(XZ) = 1 + .5^2, cov(X^2, XZ) = 2 * .5
+  expect_equal(psi(m, "Y", "a"), 1 - (.09 + .04 * 2 + .16 * 1.25 + 2 * .2 * .4 * 1))
+})
+
+test_that("a mean is found before what it affects, even as a cluster mean", {
+  # C depends on the class mean of X, which has a mean of 0 only with an intercept
+  m <- std("
+    level: student
+      X ~ rv('s')*Z
+    level: class
+      s ~ .4*W
+      Z ~ .5*W
+      C ~ .3*X")
+  p <- get_parameters(m)
+  expect_equal(p$outcome[p$type == "mean"], "X")
+})
+
+test_that("moments of normal variables are right", {
+  sigma <- matrix(c(2, .5, .5, 1), 2)
+  e <- function(key) poly_mean(stats::setNames(1, key), sigma)
+  expect_equal(e(""), 1)
+  expect_equal(e("1"), 0)
+  expect_equal(e("1,1"), 2)
+  expect_equal(e("1,1,1,1"), 3 * 2^2)
+  expect_equal(e("1,1,2,2"), 2 * 1 + 2 * .5^2)
+  expect_equal(e("2,2,2,2,2,2"), 15)
+  # (1 + a)(1 - a) = 1 - a^2
+  expect_equal(poly_times(c(1, "1" = 1) |> stats::setNames(c("", "1")), stats::setNames(c(1, -1), c("", "1"))),
+               stats::setNames(c(1, -1), c("", "1,1")))
+})
+
 test_that("the order of the equations does not matter", {
   a <- "M ~ .5*X\nY ~ .3*X + .4*M"
   b <- "Y ~ .4*M + .3*X\nM ~ .5*X"
@@ -67,12 +131,11 @@ test_that("impossible models are refused", {
 test_that("what cannot be standardized is refused", {
   expect_error(std(two("Y ~ .5*X\nY ~~ .7*Y")), "variance of `Y` at the student level is solved for")
   expect_error(std(two("Y ~ .5*X", "C ~~ 1*C\nY ~ .1*C")), "variance of `C` at the class level is solved for")
-  expect_error(std(two("Y ~ rv('s')*X", "s ~ .3*1")), "random slopes yet, but `Y` has `s`")
-  expect_error(std(two("Y ~ .5*X:X")), "`X:X`")
+  expect_error(std(two("Y ~ rv('s')*X", "s ~ .3*1 + .1*n_student")), "cluster sizes.*`n_student` predicts `s`")
   expect_error(std(two("Y ~ .5*X", "Y ~ .1*n_student")), "`n_student`")
-  expect_error(std(two("Y ~ .5*X", "Y ~ 3*1")), "intercept of `Y` at the class level")
-  expect_error(std(two("Y ~ .5*B\nB ~ .5*X"), family = list(B = binomial)), "as `B` predicts `Y`")
-  expect_error(std(two("Y ~ .5*X:B"), family = list(B = binomial)), "as `B` predicts `Y`")
+  expect_error(std(two("Y ~ .5*X", "Y ~ 3*1")), "intercept of `Y` is solved for.*class level")
+  expect_error(std(two("Y ~ .5*B\nB ~ .5*X"), family = list(B = binomial)), "`B` predicts `Y`")
+  expect_error(std(two("Y ~ .5*X:B"), family = list(B = binomial)), "`B` predicts `Y`")
   expect_no_error(std(two("Y ~ 0*1 + .5*X")))
 })
 
@@ -138,6 +201,7 @@ test_that("the variances are announced and printed", {
   expect_snapshot(m <- ml_model(text, standardized = TRUE))
   expect_snapshot(print(quiet(text, standardized = TRUE)))
   expect_snapshot(m <- ml_model("level: a\nY ~ .5*X\nB ~ .5*Y", list(B = binomial), standardized = TRUE))
+  expect_snapshot(m <- ml_model("level: a\nY ~ .3*X:X\nlevel: b\nY ~~ .1*Y\nX ~~ .2*X", standardized = TRUE))
 })
 
 test_that("a standardized model is simulated like one with the same variances", {
@@ -151,6 +215,33 @@ test_that("a standardized model is simulated like one with the same variances", 
   expect_equal(a, b)
   expect_equal(get_parameters(s), get_parameters(u))
   expect_equal(get_formula(s, "Y"), get_formula(u, "Y"))
+})
+
+test_that("simulated variables with random slopes have a mean of 0 and a variance of 1", {
+  skip_on_cran()
+  m <- std("
+    level: student
+      M ~ rv('s1')*X
+      Y ~ .2*X + rv('s2')*M + .1*X:X
+    level: class
+      s1 ~ .4*1 + .2*W
+      s2 ~ rv('t')*W
+      s1 ~~ .05*s1 + cor(.5)*s2
+      s2 ~~ .05*s2
+      X ~ .3*W
+      Y ~ .2*M
+      Y ~~ .1*Y + cor(-.4)*s2
+    level: school
+      s2 ~ .3*1
+      t ~ .1*1
+      t ~~ .02*t
+      X ~~ .1*X")
+  for (center in c(FALSE, TRUE)) {
+    set.seed(5)
+    d <- sim(m, list(school = 8000, class = 3, student = 4), errors = FALSE, center = center)
+    expect_true(all(abs(colMeans(d[c("M", "Y")])) < .04))
+    expect_true(all(abs(vapply(d[c("M", "Y")], var, 1) - 1) < .06))
+  }
 })
 
 test_that("simulated variables have a variance of 1", {
