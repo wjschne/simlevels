@@ -2,6 +2,10 @@
 
 ## simlevels (development version)
 
+- [`vignette("missing-data")`](https://wjschne.github.io/simlevels/articles/missing-data.md)
+  simulates data that are missing completely at random, at random, and
+  not at random, including class variables and dropout.
+
 ## simlevels 0.1.0
 
 First release.
