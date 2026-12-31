@@ -812,12 +812,38 @@ u_{j}^{\text{Dropout}} &amp;\sim N(0, 1) \\
 <span><span class="co">#&gt; GPA               -0.6    -0.47</span></span>
 <span><span class="co">#&gt; Program           -1.0    -1.21</span></span></code></pre></div>
 </div>
+</section><section class="section level2"><h2 id="standardized-models">Standardized models<a class="anchor" aria-label="anchor" href="#standardized-models"></a>
+</h2>
+<p>So far, we have chosen every variance ourselves. With <code>standardized = TRUE</code>, every variable has a mean of 0 and a total variance of 1, and the residual variances that make this true are found for you:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">m_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
+<span><span class="st">level: student</span></span>
+<span><span class="st">  Reading ~ .4*Vocab</span></span>
+<span><span class="st">level: class</span></span>
+<span><span class="st">  Reading ~ .2*Consc</span></span>
+<span><span class="st">  Reading ~~ .1*Reading</span></span>
+<span><span class="st">  Vocab   ~~ .2*Vocab</span></span>
+<span><span class="st">'</span>, standardized <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Residual variances that give every variable a total variance of 1:</span></span>
+<span><span class="co">#&gt;   at the student level: Reading = 0.7, Vocab = 0.8</span></span>
+<span><span class="co">#&gt;   at the class level: Consc = 1</span></span></code></pre></div>
+</div>
+<p>You choose the effects and the variances at higher levels:</p>
+<ul>
+<li>
+<code>Vocab ~~ .2*Vocab</code> at the class level means that 20% of the variance of vocabulary is between classes. The other 80% is within classes.</li>
+<li>Reading has variance from <code>Vocab</code> (.4² = .16), from <code>Consc</code> (.2² = .04), and from the random intercepts of classes (.1). Its residual variance is what is left: 1 - .16 - .04 - .1 = .7.</li>
+</ul>
+<p>If the effects and variances that you choose already add up to more than 1, an error says so.</p>
+<p>The effects are in units of <em>total</em> standard deviations. Here, if a student’s vocabulary is 1 standard deviation higher, we expect the student’s reading to be .4 standard deviations higher, where both standard deviations are those of all students, not of students within a class. Software that standardizes each level separately, such as Mplus, gives different values.</p>
+<p>Standardized models cannot have intercepts, random slopes, products, cluster sizes as predictors, or binary and count variables yet.</p>
 </section><section class="section level2"><h2 id="many-data-sets">Many data sets<a class="anchor" aria-label="anchor" href="#many-data-sets"></a>
 </h2>
 <p>For a simulation study, use <code>reps</code>. All the data sets are in one tibble, and the <code>rep</code> column tells them apart. IDs start over in each data set, so fit the model to one <code>rep</code> at a time.</p>
 <p>How well are the effects in the first model estimated with only 30 classes of 10 students? One hundred data sets are enough to show how to find out. A real study would need more.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">many</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
 <span>  <span class="va">m</span>,</span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="fl">30</span>, student <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
@@ -848,7 +874,7 @@ u_{j}^{\text{Dropout}} &amp;\sim N(0, 1) \\
 </h2>
 <p>A student-level variable can also be a predictor at the class level. There, it is the <em>true mean</em> of the class: the mean that the class would have if it had infinitely many students.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ 2*Vocab</span></span>

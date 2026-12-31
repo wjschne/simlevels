@@ -119,6 +119,11 @@ the next level up (except cluster sizes, supplied values, and binary and
 count variables), so that the effect at a higher level is the
 *between-cluster* effect.
 
+**Standardized models.** The residual variances that give every variable
+a total variance of 1 depend on `center`. They are solved for again if
+`center = TRUE`, so they can differ from those in the model, which are
+for `center = FALSE`. `values` cannot be used with a standardized model.
+
 **Singular fits.** A mixed model has a singular fit if an estimated
 variance of a random effect is 0, or if random effects are estimated to
 be perfectly correlated. A warning says so if at least 25% of data sets

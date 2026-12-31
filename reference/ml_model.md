@@ -6,7 +6,7 @@ be simulated from it.
 ## Usage
 
 ``` r
-ml_model(m, family = NULL)
+ml_model(m, family = NULL, standardized = FALSE)
 ```
 
 ## Arguments
@@ -20,6 +20,11 @@ ml_model(m, family = NULL)
 
   list of the families of binary and count variables, named by variable
   (see Details). All other variables are normal.
+
+- standardized:
+
+  does every variable have a total variance of 1? Default is `FALSE`
+  (see Details).
 
 ## Value
 
@@ -35,6 +40,10 @@ An object of class `ml_model`: a list with
 - `cov`: a list of the covariance matrix of the residuals at each level
 
 - `assumed`: a tibble of the variances that were not specified
+
+- `family`: a tibble of the binary and count variables
+
+- `standardized`: is the model standardized?
 
 - `text`: the model syntax
 
@@ -84,6 +93,29 @@ expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at
 a higher level yet, which would need their true cluster means.
 
+**Standardized models.** With `standardized = TRUE`, every variable has
+a mean of 0 and a total variance of 1, over the units of the level where
+it belongs. For example, the scores of students vary within and between
+classes, and the two variances add up to 1. Then
+
+- The residual variance of each variable at the level where it belongs
+  is solved for, so it cannot be specified. A message lists these
+  variances.
+
+- Variances at higher levels can be specified, and are 0 if they are
+  not. For a variable without predictors, the variance at the class
+  level is the proportion of its variance that is between classes.
+
+- Effects are in units of the *total* standard deviations of the
+  variables. Software that standardizes each level separately, such as
+  Mplus, gives different values.
+
+- It is an error if a variable's predictors and its variances at higher
+  levels already give it a variance of more than 1.
+
+Standardized models cannot have intercepts, random slopes, products,
+powers, cluster sizes as predictors, or binary and count variables yet.
+
 **Cluster sizes** can be predictors. The number of students in a class
 is `n_student`, which belongs to the class level.
 
@@ -122,4 +154,28 @@ ml_model('
 #>   s_vocab = 30 - 4*Consc
 #>   Residual SD: Consc = 1, Reading = 25, s_vocab = 10
 #>   Residual correlations: Reading with s_vocab = -0.4
+
+# Every variable has a total variance of 1
+ml_model('
+  level: student
+    Reading ~ .4*Vocab
+  level: class
+    Reading ~ .2*Consc
+    Reading ~~ .1*Reading
+    Vocab ~~ .2*Vocab
+', standardized = TRUE)
+#> Residual variances that give every variable a total variance of 1:
+#>   at the student level: Reading = 0.7, Vocab = 0.8
+#>   at the class level: Consc = 1
+#> <ml_model> 2 levels: student < class (standardized)
+#> 
+#> student
+#>   Variables: Reading, Vocab
+#>   Reading = 0.4*Vocab
+#>   Residual SD: Reading = 0.837, Vocab = 0.894
+#> 
+#> class
+#>   Variables: Consc
+#>   Reading = 0.2*Consc
+#>   Residual SD: Consc = 1, Reading = 0.316, Vocab = 0.447
 ```

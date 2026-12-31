@@ -48,7 +48,7 @@ simulated from it.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ml_model</span><span class="op">(</span><span class="va">m</span>, family <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ml_model</span><span class="op">(</span><span class="va">m</span>, family <span class="op">=</span> <span class="cn">NULL</span>, standardized <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -64,6 +64,11 @@ returned as is</p></dd>
 <dd><p>list of the families of binary and count variables, named by
 variable (see Details). All other variables are normal.</p></dd>
 
+
+<dt id="arg-standardized">standardized<a class="anchor" aria-label="anchor" href="#arg-standardized"></a></dt>
+<dd><p>does every variable have a total variance of 1? Default
+is <code>FALSE</code> (see Details).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -73,6 +78,8 @@ where each belongs</p></li>
 <li><p><code>terms</code>: a tibble with one row for each term of the equations</p></li>
 <li><p><code>cov</code>: a list of the covariance matrix of the residuals at each level</p></li>
 <li><p><code>assumed</code>: a tibble of the variances that were not specified</p></li>
+<li><p><code>family</code>: a tibble of the binary and count variables</p></li>
+<li><p><code>standardized</code>: is the model standardized?</p></li>
 <li><p><code>text</code>: the model syntax</p></li>
 </ul></div>
     <div class="section level2">
@@ -98,6 +105,21 @@ and sqrt for <code>poisson</code>.</p>
 expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at a
 higher level yet, which would need their true cluster means.</p>
+<p><strong>Standardized models.</strong> With <code>standardized = TRUE</code>, every variable has a mean
+of 0 and a total variance of 1, over the units of the level where it belongs.
+For example, the scores of students vary within and between classes, and the
+two variances add up to 1. Then</p><ul><li><p>The residual variance of each variable at the level where it belongs is
+solved for, so it cannot be specified. A message lists these variances.</p></li>
+<li><p>Variances at higher levels can be specified, and are 0 if they are not.
+For a variable without predictors, the variance at the class level is the
+proportion of its variance that is between classes.</p></li>
+<li><p>Effects are in units of the <em>total</em> standard deviations of the variables.
+Software that standardizes each level separately, such as Mplus, gives
+different values.</p></li>
+<li><p>It is an error if a variable's predictors and its variances at higher
+levels already give it a variance of more than 1.</p></li>
+</ul><p>Standardized models cannot have intercepts, random slopes, products, powers,
+cluster sizes as predictors, or binary and count variables yet.</p>
 <p><strong>Cluster sizes</strong> can be predictors. The number of students in a class is
 <code>n_student</code>, which belongs to the class level.</p>
 <p><strong>Defaults.</strong> Means are 0. Variances are 1, except those of random
@@ -135,6 +157,30 @@ specified.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   s_vocab = 30 - 4*Consc</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Residual SD: Consc = 1, Reading = 25, s_vocab = 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Residual correlations: Reading with s_vocab = -0.4</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Every variable has a total variance of 1</span></span></span>
+<span class="r-in"><span><span class="fu">ml_model</span><span class="op">(</span><span class="st">'</span></span></span>
+<span class="r-in"><span><span class="st">  level: student</span></span></span>
+<span class="r-in"><span><span class="st">    Reading ~ .4*Vocab</span></span></span>
+<span class="r-in"><span><span class="st">  level: class</span></span></span>
+<span class="r-in"><span><span class="st">    Reading ~ .2*Consc</span></span></span>
+<span class="r-in"><span><span class="st">    Reading ~~ .1*Reading</span></span></span>
+<span class="r-in"><span><span class="st">    Vocab ~~ .2*Vocab</span></span></span>
+<span class="r-in"><span><span class="st">'</span>, standardized <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Residual variances that give every variable a total variance of 1:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   at the student level: Reading = 0.7, Vocab = 0.8</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   at the class level: Consc = 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;ml_model&gt; 2 levels: student &lt; class (standardized)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> student</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Variables: Reading, Vocab</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Reading = 0.4*Vocab</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Residual SD: Reading = 0.837, Vocab = 0.894</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> class</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Variables: Consc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Reading = 0.2*Consc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Residual SD: Consc = 1, Reading = 0.316, Vocab = 0.447</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

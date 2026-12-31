@@ -652,6 +652,49 @@ data.frame(
 #> Program           -1.0    -1.21
 ```
 
+## Standardized models
+
+So far, we have chosen every variance ourselves. With
+`standardized = TRUE`, every variable has a mean of 0 and a total
+variance of 1, and the residual variances that make this true are found
+for you:
+
+``` r
+
+m_std <- ml_model('
+level: student
+  Reading ~ .4*Vocab
+level: class
+  Reading ~ .2*Consc
+  Reading ~~ .1*Reading
+  Vocab   ~~ .2*Vocab
+', standardized = TRUE)
+#> Residual variances that give every variable a total variance of 1:
+#>   at the student level: Reading = 0.7, Vocab = 0.8
+#>   at the class level: Consc = 1
+```
+
+You choose the effects and the variances at higher levels:
+
+- `Vocab ~~ .2*Vocab` at the class level means that 20% of the variance
+  of vocabulary is between classes. The other 80% is within classes.
+- Reading has variance from `Vocab` (.4² = .16), from `Consc` (.2² =
+  .04), and from the random intercepts of classes (.1). Its residual
+  variance is what is left: 1 - .16 - .04 - .1 = .7.
+
+If the effects and variances that you choose already add up to more than
+1, an error says so.
+
+The effects are in units of *total* standard deviations. Here, if a
+student’s vocabulary is 1 standard deviation higher, we expect the
+student’s reading to be .4 standard deviations higher, where both
+standard deviations are those of all students, not of students within a
+class. Software that standardizes each level separately, such as Mplus,
+gives different values.
+
+Standardized models cannot have intercepts, random slopes, products,
+cluster sizes as predictors, or binary and count variables yet.
+
 ## Many data sets
 
 For a simulation study, use `reps`. All the data sets are in one tibble,
