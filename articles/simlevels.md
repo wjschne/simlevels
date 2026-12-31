@@ -289,24 +289,24 @@ written with variances.
 apa_population(m, labels = c(Consc = "Conscientiousness"))
 ```
 
-| Variable                  | Population |
-|---------------------------|------------|
-| Student level             |            |
-|  Reading                  |            |
-|   Vocab                   | random     |
-|   Residual (SD)           |  50.00     |
-|  Vocab (SD)               |   1.00     |
-| Class level               |            |
-|  Reading                  |            |
-|   Constant                | 500.00     |
-|   Conscientiousness       |  20.00     |
-|   Residual (SD)           |  25.00     |
-|  Conscientiousness (SD)   |   1.00     |
-|  Vocab slope              |            |
-|   Constant                |  30.00     |
-|   Conscientiousness       |  −4.00     |
-|   Residual (SD)           |  10.00     |
-|  r (Reading, Vocab slope) |   −.40     |
+| Variable                 | Population |
+|--------------------------|------------|
+| Student level            |            |
+| Reading                  |            |
+| Vocab                    | random     |
+| Residual (SD)            |  50.00     |
+| Vocab (SD)               |   1.00     |
+| Class level              |            |
+| Reading                  |            |
+| Constant                 | 500.00     |
+| Conscientiousness        |  20.00     |
+| Residual (SD)            |  25.00     |
+| Conscientiousness (SD)   |   1.00     |
+| Vocab slope              |            |
+| Constant                 |  30.00     |
+| Conscientiousness        |  −4.00     |
+| Residual (SD)            |  10.00     |
+| r (Reading, Vocab slope) |   −.40     |
 
 Table 2: Population Values of the Reading Model
 
@@ -315,21 +315,25 @@ With a fitted model, the population values are beside the estimates:
 ``` r
 
 apa_population(m, fit = fit)
+#> ℹ Degrees of freedom are Satterthwaite approximations, because Kenward-Roger is
+#>   slow with more than 2,000 rows.
+#> ℹ Use `ci_method = "kenward"` for Kenward-Roger.
+#> This message is displayed once every 8 hours.
 ```
 
-| Variable              | Population | B      | SE   | t      | df    | p      |
-|-----------------------|------------|--------|------|--------|-------|--------|
-| Fixed effects         |            |        |      |        |       |        |
-|  Constant             | 500.00     | 499.95 | 2.66 | 188.05 | 97.94 | \<.001 |
-|  Vocab                |  30.00     |  28.49 | 1.52 |  18.71 | 97.55 | \<.001 |
-|  Consc                |  20.00     |  23.90 | 2.48 |   9.65 | 98.10 | \<.001 |
-|  Vocab × Consc        |  −4.00     |  −5.56 | 1.42 |  −3.92 | 98.34 | \<.001 |
-| Random effects (SD)   |            |        |      |        |       |        |
-|  Class                |            |        |      |        |       |        |
-|   Constant            |  25.00     |  24.36 |      |        |       |        |
-|   Vocab               |  10.00     |  11.12 |      |        |       |        |
-|   r (Constant, Vocab) |   −.40     |   −.52 |      |        |       |        |
-|  Residual             |  50.00     |  49.08 |      |        |       |        |
+| Variable            | Population | B      | SE   | t      | df    | p      |
+|---------------------|------------|--------|------|--------|-------|--------|
+| Fixed effects       |            |        |      |        |       |        |
+| Constant            | 500.00     | 499.95 | 2.66 | 188.07 | 97.83 | \<.001 |
+| Vocab               |  30.00     |  28.49 | 1.52 |  18.72 | 98.55 | \<.001 |
+| Consc               |  20.00     |  23.90 | 2.48 |   9.65 | 97.99 | \<.001 |
+| Vocab × Consc       |  −4.00     |  −5.56 | 1.42 |  −3.92 | 99.35 | \<.001 |
+| Random effects (SD) |            |        |      |        |       |        |
+| Class               |            |        |      |        |       |        |
+| Constant            |  25.00     |  24.36 |      |        |       |        |
+| Vocab               |  10.00     |  11.12 |      |        |       |        |
+| r (Constant, Vocab) |   −.40     |   −.52 |      |        |       |        |
+| Residual            |  50.00     |  49.08 |      |        |       |        |
 
 Table 3: Population Values and Estimates
 
@@ -611,18 +615,18 @@ The last row of the table is the autocorrelation:
 apa_population(m_ar, fit = fit_ar)
 ```
 
-| Variable                      | Population | B     | SE   | t(999) | p      |
-|-------------------------------|------------|-------|------|--------|--------|
-| Fixed effects                 |            |       |      |        |        |
-|  Constant                     | 50.00      | 50.72 | 0.40 | 126.87 | \<.001 |
-|  Time                         |  2.00      |  1.98 | 0.07 |  26.72 | \<.001 |
-| Random effects (SD)           |            |       |      |        |        |
-|  Person                       |            |       |      |        |        |
-|   Constant                    |  5.00      |  5.13 |      |        |        |
-|   Time                        |  1.00      |  0.95 |      |        |        |
-|   r (Constant, Time)          |   .00      |  −.01 |      |        |        |
-|  Residual                     |  3.00      |  2.88 |      |        |        |
-|  Residual autocorrelation (φ) |   .50      |   .48 |      |        |        |
+| Variable                     | Population | B     | SE   | t(999) | p      |
+|------------------------------|------------|-------|------|--------|--------|
+| Fixed effects                |            |       |      |        |        |
+| Constant                     | 50.00      | 50.72 | 0.40 | 126.87 | \<.001 |
+| Time                         |  2.00      |  1.98 | 0.07 |  26.72 | \<.001 |
+| Random effects (SD)          |            |       |      |        |        |
+| Person                       |            |       |      |        |        |
+| Constant                     |  5.00      |  5.13 |      |        |        |
+| Time                         |  1.00      |  0.95 |      |        |        |
+| r (Constant, Time)           |   .00      |  −.01 |      |        |        |
+| Residual                     |  3.00      |  2.88 |      |        |        |
+| Residual autocorrelation (φ) |   .50      |   .48 |      |        |        |
 
 Table 4: Population Values and Estimates With Autocorrelated Residuals
 
@@ -739,13 +743,13 @@ apa_population(m_dropout, fit = fit_dropout)
 | Variable            | Population | B     | SE   | OR   | z     | p      |
 |---------------------|------------|-------|------|------|-------|--------|
 | Fixed effects       |            |       |      |      |       |        |
-|  Constant           | −2.00      | −2.57 | 0.31 | 0.08 | −8.32 | \<.001 |
-|  Absences           |  0.50      |  0.60 | 0.05 | 1.82 | 12.85 | \<.001 |
-|  GPA                | −0.60      | −0.60 | 0.08 | 0.55 | −7.08 | \<.001 |
-|  Program            | −1.00      | −0.82 | 0.23 | 0.44 | −3.56 | \<.001 |
+| Constant            | −2.00      | −2.57 | 0.31 | 0.08 | −8.32 | \<.001 |
+| Absences            |  0.50      |  0.60 | 0.05 | 1.82 | 12.85 | \<.001 |
+| GPA                 | −0.60      | −0.60 | 0.08 | 0.55 | −7.08 | \<.001 |
+| Program             | −1.00      | −0.82 | 0.23 | 0.44 | −3.56 | \<.001 |
 | Random effects (SD) |            |       |      |      |       |        |
-|  School             |            |       |      |      |       |        |
-|   Constant          |  1.00      |  0.83 |      |      |       |        |
+| School              |            |       |      |      |       |        |
+| Constant            |  1.00      |  0.83 |      |      |       |        |
 
 Table 5: Population Values and Estimates for a Binary Outcome
 

@@ -11,7 +11,8 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="missing-data_files/libs/quarto-html/popper.min.js"></script><script src="missing-data_files/libs/quarto-html/tippy.umd.min.js"></script><link href="missing-data_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="missing-data_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Simulating Missing Data">
+<link href="missing-data_files/libs/tabwid-1.1.3/tabwid.css" rel="stylesheet">
+<script src="missing-data_files/libs/tabwid-1.1.3/tabwid.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Simulating Missing Data">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -152,35 +153,118 @@
 <span><span class="va">f</span></span>
 <span><span class="co">#&gt; Reading ~ Vocab + Consc + (1 | class)</span></span>
 <span></span>
-<span><span class="va">data_sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>complete <span class="op">=</span> <span class="va">d</span>, MCAR <span class="op">=</span> <span class="va">d_mcar</span>, MAR <span class="op">=</span> <span class="va">d_mar</span>, MNAR <span class="op">=</span> <span class="va">d_mnar</span><span class="op">)</span></span>
-<span><span class="va">get_effects</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">formula</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">formula</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_parameters.html">get_parameters</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"Reading"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
-<span>    population <span class="op">=</span> <span class="va">p</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">p</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"fixed"</span><span class="op">]</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">data_sets</span>, <span class="va">get_effects</span>, formula <span class="op">=</span> <span class="va">f</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  <span class="fl">2</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;             population complete MCAR  MAR  MNAR</span></span>
-<span><span class="co">#&gt; (Intercept)        0.0     0.00 0.01 0.02 -0.21</span></span>
-<span><span class="co">#&gt; Vocab              0.4     0.41 0.41 0.43  0.37</span></span>
-<span><span class="co">#&gt; Consc              0.2     0.17 0.16 0.17  0.13</span></span></code></pre></div>
+<span><span class="va">data_sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Complete <span class="op">=</span> <span class="va">d</span>, MCAR <span class="op">=</span> <span class="va">d_mcar</span>, MAR <span class="op">=</span> <span class="va">d_mar</span>, MNAR <span class="op">=</span> <span class="va">d_mnar</span><span class="op">)</span></span>
+<span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">data_sets</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">f</span>, data <span class="op">=</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>If <code>fit</code> is a list of models, <code><a href="../reference/apa_population.html">apa_population()</a></code> puts their estimates side by side, next to the population values:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/apa_population.html">apa_population</a></span><span class="op">(</span><span class="va">m</span>, fit <span class="op">=</span> <span class="va">fits</span><span class="op">)</span></span></code></pre></div>
+<div id="tbl-fits" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl"><figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 1: Estimates From Complete and Incomplete Data
+</figcaption><div aria-describedby="tbl-fits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="tabwid tabwid_left">
+<style>.cl-d8bad469{}.cl-fd7caf76{font-family:'Times New Roman';font-size:12pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-5430bca3{font-family:'DejaVu Sans';font-size:11pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-f148d26d{font-family:'Times New Roman';font-size:12pt;font-weight:normal;font-style:italic;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-0c8a4094{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-c155ac5e{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.164;background-color:transparent;}.cl-ad1774ca{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-d9cb214d{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.164;background-color:transparent;}.cl-9d91b7ec{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:17.6pt;padding-right:14.6pt;line-height: 1.15;background-color:transparent;}.cl-a9c08d53{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:15pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-b9481f4d{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:27pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-9231a702{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:15pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-7a9068f9{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-879d2360{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.164;background-color:transparent;}.cl-6ac2edc2{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:17.6pt;padding-right:14.6pt;line-height: 1.15;background-color:transparent;}.cl-1ab603c6{width:1.64in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-d95ff420{width:1.191in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-aaece3e2{width:1.085in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-16fb946d{width:0.05in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-8a6f564a{width:0.86in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-423a5a41{width:0.701in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-315a169b{width:0.873in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-2fc4f391{width:1.64in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-b8ede20c{width:1.191in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-ca2eae48{width:1.085in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-53385828{width:0.05in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-8356a2fe{width:0.86in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-c25c79ce{width:0.701in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-17eeaf39{width:0.873in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-c7255022{width:1.64in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-1470241b{width:1.191in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-79bd4f47{width:1.085in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-76ad1ad5{width:0.05in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-3e4f556e{width:0.86in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-866a3535{width:0.701in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-2b81caab{width:0.873in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.apa7-nowrap-1-3-5-7-8 tbody td:nth-last-child(1):not([colspan]),.apa7-nowrap-1-3-5-7-8 tbody td:nth-last-child(3):not([colspan]),.apa7-nowrap-1-3-5-7-8 tbody td:nth-last-child(5):not([colspan]),.apa7-nowrap-1-3-5-7-8 tbody td:nth-last-child(7):not([colspan]),.apa7-nowrap-1-3-5-7-8 tbody td:nth-last-child(8):not([colspan]){white-space:nowrap;}</style>
+<table data-quarto-disable-processing="true" class="table cl-d8bad469 apa7-nowrap-1-3-5-7-8">
+<thead>
+<tr style="overflow-wrap:break-word;">
+<th rowspan="2" class="cl-1ab603c6"><p class="cl-0c8a4094"><span class="cl-fd7caf76">Variable</span></p></th>
+<th rowspan="2" class="cl-d95ff420"><p class="cl-0c8a4094"><span class="cl-fd7caf76">Population</span></p></th>
+<th class="cl-aaece3e2"><p class="cl-0c8a4094"><span class="cl-fd7caf76">Complete</span></p></th>
+<th rowspan="2" class="cl-16fb946d"><p class="cl-c155ac5e"><span class="cl-5430bca3"></span></p></th>
+<th class="cl-8a6f564a"><p class="cl-0c8a4094"><span class="cl-fd7caf76">MCAR</span></p></th>
+<th rowspan="2" class="cl-16fb946d"><p class="cl-c155ac5e"><span class="cl-5430bca3"></span></p></th>
+<th class="cl-423a5a41"><p class="cl-0c8a4094"><span class="cl-fd7caf76">MAR</span></p></th>
+<th rowspan="2" class="cl-16fb946d"><p class="cl-c155ac5e"><span class="cl-5430bca3"></span></p></th>
+<th class="cl-315a169b"><p class="cl-0c8a4094"><span class="cl-fd7caf76">MNAR</span></p></th>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<th class="cl-aaece3e2"><p class="cl-0c8a4094"><span class="cl-f148d26d">B</span></p></th>
+<th class="cl-8a6f564a"><p class="cl-0c8a4094"><span class="cl-f148d26d">B</span></p></th>
+<th class="cl-423a5a41"><p class="cl-0c8a4094"><span class="cl-f148d26d">B</span></p></th>
+<th class="cl-315a169b"><p class="cl-0c8a4094"><span class="cl-f148d26d">B</span></p></th>
+</tr>
+</thead>
+<tbody>
+<tr style="overflow-wrap:break-word;"><td colspan="9" class="cl-2fc4f391"><p class="cl-ad1774ca"><span class="cl-fd7caf76">Fixed</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">effects</span></p></td></tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-2fc4f391"><p class="cl-a9c08d53"><span class="cl-fd7caf76">Constant</span></p></td>
+<td class="cl-b8ede20c"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.00</span></p></td>
+<td class="cl-ca2eae48"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.00</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-8356a2fe"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.01</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-c25c79ce"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.02</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-17eeaf39"><p class="cl-9d91b7ec"><span class="cl-fd7caf76">−0.21</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-2fc4f391"><p class="cl-a9c08d53"><span class="cl-fd7caf76">Vocab</span></p></td>
+<td class="cl-b8ede20c"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.40</span></p></td>
+<td class="cl-ca2eae48"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.41</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-8356a2fe"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.41</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-c25c79ce"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.43</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-17eeaf39"><p class="cl-9d91b7ec"><span class="cl-fd7caf76"> 0.37</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-2fc4f391"><p class="cl-a9c08d53"><span class="cl-fd7caf76">Consc</span></p></td>
+<td class="cl-b8ede20c"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.20</span></p></td>
+<td class="cl-ca2eae48"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.17</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-8356a2fe"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.16</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-c25c79ce"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.17</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-17eeaf39"><p class="cl-9d91b7ec"><span class="cl-fd7caf76"> 0.13</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;"><td colspan="9" class="cl-2fc4f391"><p class="cl-ad1774ca"><span class="cl-fd7caf76">Random</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">effects</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">(</span><span class="cl-f148d26d">SD</span><span class="cl-fd7caf76">)</span></p></td></tr>
+<tr style="overflow-wrap:break-word;"><td colspan="9" class="cl-2fc4f391"><p class="cl-a9c08d53"><span class="cl-fd7caf76">Class</span></p></td></tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-2fc4f391"><p class="cl-b9481f4d"><span class="cl-fd7caf76">Constant</span></p></td>
+<td class="cl-b8ede20c"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.32</span></p></td>
+<td class="cl-ca2eae48"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.34</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-8356a2fe"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.33</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-c25c79ce"><p class="cl-0c8a4094"><span class="cl-fd7caf76">0.34</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-17eeaf39"><p class="cl-9d91b7ec"><span class="cl-fd7caf76"> 0.30</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-c7255022"><p class="cl-9231a702"><span class="cl-fd7caf76">Residual</span></p></td>
+<td class="cl-1470241b"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.84</span></p></td>
+<td class="cl-79bd4f47"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.85</span></p></td>
+<td class="cl-76ad1ad5"><p class="cl-879d2360"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-3e4f556e"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.85</span></p></td>
+<td class="cl-76ad1ad5"><p class="cl-879d2360"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-866a3535"><p class="cl-7a9068f9"><span class="cl-fd7caf76">0.85</span></p></td>
+<td class="cl-76ad1ad5"><p class="cl-879d2360"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-2b81caab"><p class="cl-6ac2edc2"><span class="cl-fd7caf76"> 0.80</span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
 </div>
 <p>With MCAR and MAR data, the estimates are near the population values. There is less information, so they are less precise, but they are not biased. With MNAR data, they are biased. Because the best readers are often missing, the mean of reading is too low, and so are the effects of its predictors.</p>
 <section class="level2"><h3 id="mar-data-can-cause-bias-too">MAR data can cause bias, too<a class="anchor" aria-label="anchor" href="#mar-data-can-cause-bias-too"></a>
 </h3>
 <p>MAR data do not cause bias here because the model includes <code>Vocab</code>, which is what makes scores missing. If we leave it out and estimate only the mean of reading, which is 0 in the population, the result is different:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">get_mean</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu">get_effects</span><span class="op">(</span><span class="va">data</span>, <span class="va">Reading</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">class</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">Reading</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">class</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">data_sets</span>, <span class="va">get_mean</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt; complete     MCAR      MAR     MNAR </span></span>
+<span><span class="co">#&gt; Complete     MCAR      MAR     MNAR </span></span>
 <span><span class="co">#&gt;    -0.01     0.00    -0.08    -0.26</span></span></code></pre></div>
 </div>
 <p>Students with large vocabularies tend to be good readers, and their scores are often missing. A model without vocabulary cannot take that into account, so its estimate of the mean is too low.</p>
@@ -188,13 +272,13 @@
 </h2>
 <p>If nothing predicts what is missing, the intercept is the log odds of the proportion you want. For 30%:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="fl">.30</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] -0.8472979</span></span></code></pre></div>
 </div>
 <p>If there are predictors, the intercept also depends on how much they vary. Find it with simulated data: Look for the intercept that makes the mean probability equal to the proportion you want. For 30% missing and a slope of 1 for <code>Vocab</code>:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">too_many</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">intercept</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">intercept</span> <span class="op">+</span> <span class="fl">1</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">Vocab</span><span class="op">)</span><span class="op">)</span> <span class="op">-</span> <span class="fl">.30</span></span>
 <span><span class="op">}</span></span>
@@ -203,7 +287,7 @@
 </div>
 <p>That is why the intercepts in the model above are about -1. The proportion that is missing in each data set varies around 30%:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">d</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mcar"</span>, <span class="st">"mar"</span>, <span class="st">"mnar"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    mcar     mar    mnar </span></span>
 <span><span class="co">#&gt; 0.30425 0.30100 0.30600</span></span></code></pre></div>
@@ -213,7 +297,7 @@
 </h2>
 <p>If a teacher does not fill out a questionnaire, the teacher’s conscientiousness is missing for every student in the class. To simulate this, put the equation at the class level. In this model, teachers of classes with fewer resources are less likely to respond:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_class</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ .4*Vocab</span></span>
@@ -232,7 +316,7 @@
 </div>
 <p><code>Consc</code> is missing for all 20 students of a class, or for none of them:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_missing</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">d_class</span><span class="op">$</span><span class="va">Consc</span><span class="op">)</span>, <span class="va">d_class</span><span class="op">$</span><span class="va">class</span>, <span class="va">sum</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">n_missing</span><span class="op">)</span></span>
 <span><span class="co">#&gt; n_missing</span></span>
@@ -245,7 +329,7 @@
 <p>In longitudinal studies, people drop out. Once they have left, all their later scores are missing.</p>
 <p>Here, people are measured on 5 occasions, and their scores go up by 2 points each time, on average. On each occasion, people with low scores are more likely to drop out:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: occasion</span></span>
 <span><span class="st">  Score ~ rv("s_time")*time</span></span>
@@ -278,7 +362,7 @@
 <li>After the first time that <code>drop</code> is 1, everything is missing. Within each person, <code><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cummax()</a></code> changes all the values after the first 1 to 1.</li>
 </ol>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">remove_after_dropout</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">drop</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">drop</span><span class="op">[</span><span class="va">data</span><span class="op">$</span><span class="va">time</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
 <span>  <span class="va">gone</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/ave.html" class="external-link">ave</a></span><span class="op">(</span><span class="va">drop</span>, <span class="va">data</span><span class="op">$</span><span class="va">person</span>, FUN <span class="op">=</span> <span class="va">cummax</span><span class="op">)</span></span>
@@ -293,7 +377,7 @@
 </h3>
 <p>People might drop out because of how they did <em>last</em> time. That score was observed, so these data are MAR. An equation cannot refer to an earlier occasion, so this kind of dropout is simulated afterward. The numbers are the same as in the equation of <code>drop</code>:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">previous</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/ave.html" class="external-link">ave</a></span><span class="op">(</span><span class="va">d_growth</span><span class="op">$</span><span class="va">Score</span>, <span class="va">d_growth</span><span class="op">$</span><span class="va">person</span>, FUN <span class="op">=</span> \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="va">x</span><span class="op">[</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">probability</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">8</span> <span class="op">-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">previous</span><span class="op">)</span></span>
 <span><span class="va">probability</span><span class="op">[</span><span class="va">d_growth</span><span class="op">$</span><span class="va">time</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
@@ -305,11 +389,11 @@
 </h3>
 <p>The percentage of people who are still in the study at each time:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">growth_sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>complete <span class="op">=</span> <span class="va">d_growth</span>, MAR <span class="op">=</span> <span class="va">growth_mar</span>, MNAR <span class="op">=</span> <span class="va">growth_mnar</span><span class="op">)</span></span>
+<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">growth_sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Complete <span class="op">=</span> <span class="va">d_growth</span>, MAR <span class="op">=</span> <span class="va">growth_mar</span>, MNAR <span class="op">=</span> <span class="va">growth_mnar</span><span class="op">)</span></span>
 <span><span class="va">remaining</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">growth_sets</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">Score</span><span class="op">)</span>, <span class="va">x</span><span class="op">$</span><span class="va">time</span>, <span class="va">mean</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">remaining</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   complete MAR MNAR</span></span>
+<span><span class="co">#&gt;   Complete MAR MNAR</span></span>
 <span><span class="co">#&gt; 0      100 100  100</span></span>
 <span><span class="co">#&gt; 1      100  78   86</span></span>
 <span><span class="co">#&gt; 2      100  67   79</span></span>
@@ -318,10 +402,10 @@
 </div>
 <p>The mean of the observed scores at each time:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">growth_sets</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">Score</span>, <span class="va">x</span><span class="op">$</span><span class="va">time</span>, <span class="va">mean</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">observed</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   complete  MAR MNAR</span></span>
+<span><span class="co">#&gt;   Complete  MAR MNAR</span></span>
 <span><span class="co">#&gt; 0     49.9 49.9 49.9</span></span>
 <span><span class="co">#&gt; 1     52.0 52.7 53.3</span></span>
 <span><span class="co">#&gt; 2     54.3 55.7 55.7</span></span>
@@ -330,19 +414,102 @@
 </div>
 <p>In both incomplete data sets, the observed means go up too fast, because the people with low scores have left. Mixed models do better than the means:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f_growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_formula.html">get_formula</a></span><span class="op">(</span><span class="va">growth</span>, <span class="st">"Score"</span><span class="op">)</span></span>
-<span><span class="va">p_growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_parameters.html">get_parameters</a></span><span class="op">(</span><span class="va">growth</span>, <span class="st">"Score"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
-<span>    population <span class="op">=</span> <span class="va">p_growth</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">p_growth</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"fixed"</span><span class="op">]</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">growth_sets</span>, <span class="va">get_effects</span>, formula <span class="op">=</span> <span class="va">f_growth</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  <span class="fl">2</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;             population complete   MAR  MNAR</span></span>
-<span><span class="co">#&gt; (Intercept)         50    49.99 49.92 50.21</span></span>
-<span><span class="co">#&gt; time                 2     2.00  1.91  2.30</span></span></code></pre></div>
+<span><span class="va">growth_fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">growth_sets</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">f_growth</span>, data <span class="op">=</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/apa_population.html">apa_population</a></span><span class="op">(</span><span class="va">growth</span>, fit <span class="op">=</span> <span class="va">growth_fits</span><span class="op">)</span></span></code></pre></div>
+<div id="tbl-growth-fits" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl"><figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-growth-fits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 2: Estimates of Growth With and Without Dropout
+</figcaption><div aria-describedby="tbl-growth-fits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div class="tabwid tabwid_left">
+<style>.cl-d8bad469{}.cl-fd7caf76{font-family:'Times New Roman';font-size:12pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-5430bca3{font-family:'DejaVu Sans';font-size:11pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-f148d26d{font-family:'Times New Roman';font-size:12pt;font-weight:normal;font-style:italic;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-0c8a4094{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-c155ac5e{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.164;background-color:transparent;}.cl-ad1774ca{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-b915d180{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:29.2pt;padding-right:26.2pt;line-height: 1.15;background-color:transparent;}.cl-24ca09d6{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:25pt;padding-right:22pt;line-height: 1.15;background-color:transparent;}.cl-d9cb214d{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.164;background-color:transparent;}.cl-427fa85c{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:11.5pt;padding-right:8.5pt;line-height: 1.15;background-color:transparent;}.cl-261c3cf6{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:17.4pt;padding-right:14.4pt;line-height: 1.15;background-color:transparent;}.cl-a9c08d53{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:15pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-b9481f4d{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:27pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-9231a702{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:15pt;padding-right:3pt;line-height: 1.15;background-color:transparent;}.cl-c5cf129a{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:29.2pt;padding-right:26.2pt;line-height: 1.15;background-color:transparent;}.cl-fc537c7b{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:25pt;padding-right:22pt;line-height: 1.15;background-color:transparent;}.cl-879d2360{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:3pt;padding-right:3pt;line-height: 1.164;background-color:transparent;}.cl-eb82a4c2{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:11.5pt;padding-right:8.5pt;line-height: 1.15;background-color:transparent;}.cl-4e82a928{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:8pt;padding-top:8pt;padding-left:17.4pt;padding-right:14.4pt;line-height: 1.15;background-color:transparent;}.cl-80b48a61{width:2.56in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-a083e750{width:1.185in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-e66f23e4{width:1.079in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-16fb946d{width:0.05in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-10e46f79{width:0.706in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-78fa5109{width:0.869in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0.5pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-a171e8af{width:2.56in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-391e5b2b{width:1.185in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-e887755e{width:1.079in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-53385828{width:0.05in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-624b8861{width:0.706in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-3d46baa1{width:0.869in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-378ce641{width:2.56in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-c5fa41b6{width:1.185in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-0d2cabc9{width:1.079in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-76ad1ad5{width:0.05in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-d0bd7cfd{width:0.706in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-25e30f0a{width:0.869in;background-color:transparent;vertical-align: top;border-bottom: 0.5pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.apa7-nowrap-1-3-5-6 tbody td:nth-last-child(1):not([colspan]),.apa7-nowrap-1-3-5-6 tbody td:nth-last-child(3):not([colspan]),.apa7-nowrap-1-3-5-6 tbody td:nth-last-child(5):not([colspan]),.apa7-nowrap-1-3-5-6 tbody td:nth-last-child(6):not([colspan]){white-space:nowrap;}</style>
+<table data-quarto-disable-processing="true" class="table cl-d8bad469 apa7-nowrap-1-3-5-6">
+<thead>
+<tr style="overflow-wrap:break-word;">
+<th rowspan="2" class="cl-80b48a61"><p class="cl-0c8a4094"><span class="cl-fd7caf76">Variable</span></p></th>
+<th rowspan="2" class="cl-a083e750"><p class="cl-0c8a4094"><span class="cl-fd7caf76">Population</span></p></th>
+<th class="cl-e66f23e4"><p class="cl-0c8a4094"><span class="cl-fd7caf76">Complete</span></p></th>
+<th rowspan="2" class="cl-16fb946d"><p class="cl-c155ac5e"><span class="cl-5430bca3"></span></p></th>
+<th class="cl-10e46f79"><p class="cl-0c8a4094"><span class="cl-fd7caf76">MAR</span></p></th>
+<th rowspan="2" class="cl-16fb946d"><p class="cl-c155ac5e"><span class="cl-5430bca3"></span></p></th>
+<th class="cl-78fa5109"><p class="cl-0c8a4094"><span class="cl-fd7caf76">MNAR</span></p></th>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<th class="cl-e66f23e4"><p class="cl-0c8a4094"><span class="cl-f148d26d">B</span></p></th>
+<th class="cl-10e46f79"><p class="cl-0c8a4094"><span class="cl-f148d26d">B</span></p></th>
+<th class="cl-78fa5109"><p class="cl-0c8a4094"><span class="cl-f148d26d">B</span></p></th>
+</tr>
+</thead>
+<tbody>
+<tr style="overflow-wrap:break-word;"><td colspan="7" class="cl-a171e8af"><p class="cl-ad1774ca"><span class="cl-fd7caf76">Fixed</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">effects</span></p></td></tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-a171e8af"><p class="cl-a9c08d53"><span class="cl-fd7caf76">Constant</span></p></td>
+<td class="cl-391e5b2b"><p class="cl-b915d180"><span class="cl-fd7caf76">50.00</span></p></td>
+<td class="cl-e887755e"><p class="cl-24ca09d6"><span class="cl-fd7caf76">49.99</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-624b8861"><p class="cl-427fa85c"><span class="cl-fd7caf76">49.92</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-3d46baa1"><p class="cl-261c3cf6"><span class="cl-fd7caf76">50.21</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-a171e8af"><p class="cl-a9c08d53"><span class="cl-fd7caf76">Time</span></p></td>
+<td class="cl-391e5b2b"><p class="cl-b915d180"><span class="cl-fd7caf76"> 2.00</span></p></td>
+<td class="cl-e887755e"><p class="cl-24ca09d6"><span class="cl-fd7caf76"> 2.00</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-624b8861"><p class="cl-427fa85c"><span class="cl-fd7caf76"> 1.91</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-3d46baa1"><p class="cl-261c3cf6"><span class="cl-fd7caf76"> 2.30</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;"><td colspan="7" class="cl-a171e8af"><p class="cl-ad1774ca"><span class="cl-fd7caf76">Random</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">effects</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">(</span><span class="cl-f148d26d">SD</span><span class="cl-fd7caf76">)</span></p></td></tr>
+<tr style="overflow-wrap:break-word;"><td colspan="7" class="cl-a171e8af"><p class="cl-a9c08d53"><span class="cl-fd7caf76">Person</span></p></td></tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-a171e8af"><p class="cl-b9481f4d"><span class="cl-fd7caf76">Constant</span></p></td>
+<td class="cl-391e5b2b"><p class="cl-b915d180"><span class="cl-fd7caf76"> 5.00</span></p></td>
+<td class="cl-e887755e"><p class="cl-24ca09d6"><span class="cl-fd7caf76"> 5.54</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-624b8861"><p class="cl-427fa85c"><span class="cl-fd7caf76"> 5.66</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-3d46baa1"><p class="cl-261c3cf6"><span class="cl-fd7caf76"> 5.41</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-a171e8af"><p class="cl-b9481f4d"><span class="cl-fd7caf76">Time</span></p></td>
+<td class="cl-391e5b2b"><p class="cl-b915d180"><span class="cl-fd7caf76"> 1.00</span></p></td>
+<td class="cl-e887755e"><p class="cl-24ca09d6"><span class="cl-fd7caf76"> 1.10</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-624b8861"><p class="cl-427fa85c"><span class="cl-fd7caf76"> 1.10</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-3d46baa1"><p class="cl-261c3cf6"><span class="cl-fd7caf76"> 0.99</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-a171e8af"><p class="cl-b9481f4d"><span class="cl-fd7caf76"></span><span class="cl-f148d26d">r</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">(Constant,</span><span class="cl-fd7caf76"> </span><span class="cl-fd7caf76">Time)</span></p></td>
+<td class="cl-391e5b2b"><p class="cl-b915d180"><span class="cl-fd7caf76">  .00</span></p></td>
+<td class="cl-e887755e"><p class="cl-24ca09d6"><span class="cl-fd7caf76"> −.21</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-624b8861"><p class="cl-427fa85c"><span class="cl-fd7caf76"> −.20</span></p></td>
+<td class="cl-53385828"><p class="cl-d9cb214d"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-3d46baa1"><p class="cl-261c3cf6"><span class="cl-fd7caf76"> −.42</span></p></td>
+</tr>
+<tr style="overflow-wrap:break-word;">
+<td class="cl-378ce641"><p class="cl-9231a702"><span class="cl-fd7caf76">Residual</span></p></td>
+<td class="cl-c5fa41b6"><p class="cl-c5cf129a"><span class="cl-fd7caf76"> 5.00</span></p></td>
+<td class="cl-0d2cabc9"><p class="cl-fc537c7b"><span class="cl-fd7caf76"> 4.97</span></p></td>
+<td class="cl-76ad1ad5"><p class="cl-879d2360"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-d0bd7cfd"><p class="cl-eb82a4c2"><span class="cl-fd7caf76"> 4.89</span></p></td>
+<td class="cl-76ad1ad5"><p class="cl-879d2360"><span class="cl-5430bca3"></span></p></td>
+<td class="cl-25e30f0a"><p class="cl-4e82a928"><span class="cl-fd7caf76"> 4.89</span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
 </div>
 <p>With MAR dropout, the estimated growth is near the population value of 2, even though the observed means are misleading. The model uses each person’s earlier scores, and those are what dropout depends on. With MNAR dropout, the model overestimates growth.</p>
 </section></section><section class="section level2"><h2 id="ideas-for-a-simulation-study">Ideas for a simulation study<a class="anchor" aria-label="anchor" href="#ideas-for-a-simulation-study"></a>

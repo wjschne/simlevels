@@ -33,7 +33,9 @@ apa_parameters(fit, ..., labels = NULL)
   [`lm()`](https://rdrr.io/r/stats/lm.html), or with
   [`lme4::glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) or
   [`glm()`](https://rdrr.io/r/stats/glm.html) if it is a binary or count
-  variable. If `outcome` is `NULL`, it is the outcome of `fit`.
+  variable. If `outcome` is `NULL`, it is the outcome of `fit`. A list
+  of models of the same outcome puts them side by side, with the names
+  of the list as headings.
 
 - labels:
 
@@ -70,6 +72,13 @@ With `fit`, a column of population values is added to the table from
 [`apa7::apa_note()`](https://wjschne.github.io/apa7/reference/apa_note.html)
 works. Terms of the fitted model that are not in the population model
 have no population value.
+
+If `fit` is a list, such as the same model fit to complete and
+incomplete data, the table has a column of estimates for each model. To
+add other columns or measures of fit, use the arguments of
+[`apa7::apa_parameters()`](https://wjschne.github.io/apa7/reference/apa_parameters.html)
+for lists, such as `predictor_parameters = c("Coefficient", "SE")` or
+`performance_parameters = "R2"`.
 
 The effects on a binary or count outcome are on the scale of its link,
 such as log odds, and so are the estimates in apa7's column *B*. Its
@@ -160,4 +169,23 @@ apa_population(m, fit = fit)
 #>  9   Vocab                 " 10.00"   "  7.74" ""     ""       ""      ""     
 #> 10   *r* (Constant, Vocab) "  −.40"   " −1.00" ""     ""       ""      ""     
 #> 11  Residual               " 50.00"   " 52.00" ""     ""       ""      ""     
+
+# Beside the estimates of several models
+small <- lme4::lmer(get_formula(m, "Reading"), data = d[d$class <= 25, ])
+#> boundary (singular) fit: see help('isSingular')
+apa_population(m, fit = list("50 classes" = fit, "25 classes" = small))
+#> # A tibble: 11 × 4
+#>    Variable                Population `50 classes_*B*` `25 classes_*B*`
+#>    <chr>                   <chr>      <chr>            <chr>           
+#>  1 Fixed effects           ""         ""               ""              
+#>  2  Constant               "500.00"   "496.52"         "492.70"        
+#>  3  Vocab                  " 30.00"   " 32.32"         " 35.44"        
+#>  4  Consc                  " 20.00"   " 26.44"         " 21.21"        
+#>  5  Vocab × Consc          " −4.00"   " −2.68"         " −3.95"        
+#>  6 Random effects (*SD*)   ""         ""               ""              
+#>  7  Class                  ""         ""               ""              
+#>  8   Constant              " 25.00"   " 26.99"         " 23.65"        
+#>  9   Vocab                 " 10.00"   "  7.74"         "  9.91"        
+#> 10   *r* (Constant, Vocab) "  −.40"   " −1.00"         " −1.00"        
+#> 11  Residual               " 50.00"   " 52.00"         " 51.19"        
 ```

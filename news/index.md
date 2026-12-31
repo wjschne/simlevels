@@ -3,6 +3,9 @@
 ## simlevels (development version)
 
 - [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+  accepts a list of fitted models, and puts their estimates side by side
+  next to the population values.
+- [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
   puts population values beside the estimates of models fit with
   [`nlme::lme()`](https://rdrr.io/pkg/nlme/man/lme.html), including the
   autocorrelation of residuals.

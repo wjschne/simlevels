@@ -160,27 +160,33 @@ simulation has, and once to the scores.
 f <- get_formula(m, "Reading")
 f
 #> Reading ~ Vocab + Consc + (1 | class)
-get_estimates <- function(data) {
-  fit <- lme4::lmer(f, data = data)
-  c(lme4::fixef(fit), as.data.frame(lme4::VarCorr(fit))$vcov)
-}
-
-p <- get_parameters(m, "Reading")
-results <- data.frame(
-  term = c("Intercept", "Vocab", "Consc", "Class variance", "Residual variance"),
-  population = p$value,
-  true_abilities = round(get_estimates(d), 2),
-  scores_8_items = round(get_estimates(d_scores), 2),
-  row.names = NULL
+fits <- list(
+  "True abilities" = lme4::lmer(f, data = d),
+  "8 items" = lme4::lmer(f, data = d_scores)
 )
-results
-#>                term population true_abilities scores_8_items
-#> 1         Intercept        0.0           0.00           0.01
-#> 2             Vocab        0.4           0.41           0.33
-#> 3             Consc        0.2           0.17           0.13
-#> 4    Class variance        0.1           0.12           0.08
-#> 5 Residual variance        0.7           0.71           0.65
 ```
+
+[`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+puts the estimates side by side, next to the population values:
+
+``` r
+
+apa_population(m, fit = fits)
+```
+
+| Variable            | Population | True abilities |     | 8 items |
+|---------------------|------------|----------------|-----|---------|
+|                     |            | B              |     | B       |
+| Fixed effects       |            |                |     |         |
+| Constant            | 0.00       | 0.00           |     | 0.01    |
+| Vocab               | 0.40       | 0.41           |     | 0.33    |
+| Consc               | 0.20       | 0.17           |     | 0.13    |
+| Random effects (SD) |            |                |     |         |
+| Class               |            |                |     |         |
+| Constant            | 0.32       | 0.34           |     | 0.28    |
+| Residual            | 0.84       | 0.85           |     | 0.81    |
+
+Table 1: Estimates From True Abilities and Test Scores
 
 With the true abilities, the estimates are near the population values.
 With the scores, the effect of vocabulary is too small, even though the
@@ -191,15 +197,18 @@ at a time and look at the effect of vocabulary:
 
 ``` r
 
+get_effect <- function(data) {
+  lme4::fixef(lme4::lmer(f, data = data))[["Vocab"]]
+}
 vocab_only <- reading_only <- d
 vocab_only$Vocab <- d_scores$Vocab
 reading_only$Reading <- d_scores$Reading
 round(
   c(
-    true_abilities = get_estimates(d)[["Vocab"]],
-    vocab_scores = get_estimates(vocab_only)[["Vocab"]],
-    reading_scores = get_estimates(reading_only)[["Vocab"]],
-    both = get_estimates(d_scores)[["Vocab"]]
+    true_abilities = get_effect(d),
+    vocab_scores = get_effect(vocab_only),
+    reading_scores = get_effect(reading_only),
+    both = get_effect(d_scores)
   ),
   2
 )
@@ -210,7 +219,8 @@ round(
 Most of the bias comes from the *reading* scores. EAP scores are pulled
 toward the mean, more so for short tests, so they vary less than the
 abilities do. Effects on an outcome with less variability are smaller.
-The effect of `Consc` and the variances shrink for the same reason.
+The effect of `Consc` and the standard deviations shrink for the same
+reason.
 
 The vocabulary scores are pulled toward the mean, too, but for a
 predictor, this nearly makes up for the measurement error. That is a
@@ -227,15 +237,27 @@ with tests of 30 items:
 d_long <- d
 d_long$Reading <- score_test(make_items(d$Reading, k = 30))
 d_long$Vocab <- score_test(make_items(d$Vocab, k = 30))
-results$scores_30_items <- round(get_estimates(d_long), 2)
-results
-#>                term population true_abilities scores_8_items scores_30_items
-#> 1         Intercept        0.0           0.00           0.01            0.01
-#> 2             Vocab        0.4           0.41           0.33            0.38
-#> 3             Consc        0.2           0.17           0.13            0.16
-#> 4    Class variance        0.1           0.12           0.08            0.10
-#> 5 Residual variance        0.7           0.71           0.65            0.69
+fits[["30 items"]] <- lme4::lmer(f, data = d_long)
 ```
+
+``` r
+
+apa_population(m, fit = fits)
+```
+
+| Variable            | Population | True abilities |     | 8 items |     | 30 items |
+|---------------------|------------|----------------|-----|---------|-----|----------|
+|                     |            | B              |     | B       |     | B        |
+| Fixed effects       |            |                |     |         |     |          |
+| Constant            | 0.00       | 0.00           |     | 0.01    |     | 0.01     |
+| Vocab               | 0.40       | 0.41           |     | 0.33    |     | 0.38     |
+| Consc               | 0.20       | 0.17           |     | 0.13    |     | 0.16     |
+| Random effects (SD) |            |                |     |         |     |          |
+| Class               |            |                |     |         |     |          |
+| Constant            | 0.32       | 0.34           |     | 0.28    |     | 0.32     |
+| Residual            | 0.84       | 0.85           |     | 0.81    |     | 0.83     |
+
+Table 2: Estimates From Shorter and Longer Tests
 
 The effect of vocabulary is closer to its population value of .4.
 

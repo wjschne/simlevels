@@ -105,24 +105,32 @@ f <- get_formula(m, "Reading")
 f
 #> Reading ~ Vocab + Consc + (1 | class)
 
-data_sets <- list(complete = d, MCAR = d_mcar, MAR = d_mar, MNAR = d_mnar)
-get_effects <- function(data, formula) {
-  lme4::fixef(lme4::lmer(formula, data = data))
-}
-
-p <- get_parameters(m, "Reading")
-round(
-  cbind(
-    population = p$value[p$type == "fixed"],
-    sapply(data_sets, get_effects, formula = f)
-  ),
-  2
-)
-#>             population complete MCAR  MAR  MNAR
-#> (Intercept)        0.0     0.00 0.01 0.02 -0.21
-#> Vocab              0.4     0.41 0.41 0.43  0.37
-#> Consc              0.2     0.17 0.16 0.17  0.13
+data_sets <- list(Complete = d, MCAR = d_mcar, MAR = d_mar, MNAR = d_mnar)
+fits <- lapply(data_sets, \(x) lme4::lmer(f, data = x))
 ```
+
+If `fit` is a list of models,
+[`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+puts their estimates side by side, next to the population values:
+
+``` r
+
+apa_population(m, fit = fits)
+```
+
+| Variable            | Population | Complete |     | MCAR |     | MAR  |     | MNAR  |
+|---------------------|------------|----------|-----|------|-----|------|-----|-------|
+|                     |            | B        |     | B    |     | B    |     | B     |
+| Fixed effects       |            |          |     |      |     |      |     |       |
+| Constant            | 0.00       | 0.00     |     | 0.01 |     | 0.02 |     | −0.21 |
+| Vocab               | 0.40       | 0.41     |     | 0.41 |     | 0.43 |     |  0.37 |
+| Consc               | 0.20       | 0.17     |     | 0.16 |     | 0.17 |     |  0.13 |
+| Random effects (SD) |            |          |     |      |     |      |     |       |
+| Class               |            |          |     |      |     |      |     |       |
+| Constant            | 0.32       | 0.34     |     | 0.33 |     | 0.34 |     |  0.30 |
+| Residual            | 0.84       | 0.85     |     | 0.85 |     | 0.85 |     |  0.80 |
+
+Table 1: Estimates From Complete and Incomplete Data
 
 With MCAR and MAR data, the estimates are near the population values.
 There is less information, so they are less precise, but they are not
@@ -140,10 +148,10 @@ different:
 ``` r
 
 get_mean <- function(data) {
-  unname(get_effects(data, Reading ~ 1 + (1 | class)))
+  unname(lme4::fixef(lme4::lmer(Reading ~ 1 + (1 | class), data = data)))
 }
 round(sapply(data_sets, get_mean), 2)
-#> complete     MCAR      MAR     MNAR 
+#> Complete     MCAR      MAR     MNAR 
 #>    -0.01     0.00    -0.08    -0.26
 ```
 
@@ -317,10 +325,10 @@ The percentage of people who are still in the study at each time:
 
 ``` r
 
-growth_sets <- list(complete = d_growth, MAR = growth_mar, MNAR = growth_mnar)
+growth_sets <- list(Complete = d_growth, MAR = growth_mar, MNAR = growth_mnar)
 remaining <- sapply(growth_sets, \(x) tapply(!is.na(x$Score), x$time, mean))
 round(100 * remaining)
-#>   complete MAR MNAR
+#>   Complete MAR MNAR
 #> 0      100 100  100
 #> 1      100  78   86
 #> 2      100  67   79
@@ -334,7 +342,7 @@ The mean of the observed scores at each time:
 
 observed <- sapply(growth_sets, \(x) tapply(x$Score, x$time, mean, na.rm = TRUE))
 round(observed, 1)
-#>   complete  MAR MNAR
+#>   Complete  MAR MNAR
 #> 0     49.9 49.9 49.9
 #> 1     52.0 52.7 53.3
 #> 2     54.3 55.7 55.7
@@ -349,18 +357,28 @@ means:
 ``` r
 
 f_growth <- get_formula(growth, "Score")
-p_growth <- get_parameters(growth, "Score")
-round(
-  cbind(
-    population = p_growth$value[p_growth$type == "fixed"],
-    sapply(growth_sets, get_effects, formula = f_growth)
-  ),
-  2
-)
-#>             population complete   MAR  MNAR
-#> (Intercept)         50    49.99 49.92 50.21
-#> time                 2     2.00  1.91  2.30
+growth_fits <- lapply(growth_sets, \(x) lme4::lmer(f_growth, data = x))
 ```
+
+``` r
+
+apa_population(growth, fit = growth_fits)
+```
+
+| Variable            | Population | Complete |     | MAR   |     | MNAR  |
+|---------------------|------------|----------|-----|-------|-----|-------|
+|                     |            | B        |     | B     |     | B     |
+| Fixed effects       |            |          |     |       |     |       |
+| Constant            | 50.00      | 49.99    |     | 49.92 |     | 50.21 |
+| Time                |  2.00      |  2.00    |     |  1.91 |     |  2.30 |
+| Random effects (SD) |            |          |     |       |     |       |
+| Person              |            |          |     |       |     |       |
+| Constant            |  5.00      |  5.54    |     |  5.66 |     |  5.41 |
+| Time                |  1.00      |  1.10    |     |  1.10 |     |  0.99 |
+| r (Constant, Time)  |   .00      |  −.21    |     |  −.20 |     |  −.42 |
+| Residual            |  5.00      |  4.97    |     |  4.89 |     |  4.89 |
+
+Table 2: Estimates of Growth With and Without Dropout
 
 With MAR dropout, the estimated growth is near the population value of
 2, even though the observed means are misleading. The model uses each
