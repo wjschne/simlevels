@@ -8,16 +8,16 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/wjschne/simlevels/blob/v0.1.0/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/wjschne/simlevels/blob/main/DESCRIPTION)
 
 Schneider W (2026). *simlevels: Simulate Multilevel Data from Path
-Models*. R package version 0.1.0,
+Models*. R package version 0.1.0.9000,
 <https://github.com/wjschne/simlevels>.
 
     @Manual{,
       title = {simlevels: Simulate Multilevel Data from Path Models},
       author = {W. Joel Schneider},
       year = {2026},
-      note = {R package version 0.1.0},
+      note = {R package version 0.1.0.9000},
       url = {https://github.com/wjschne/simlevels},
     }
