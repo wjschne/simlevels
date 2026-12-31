@@ -1,0 +1,300 @@
+---
+title: "Simulating Missing Data"
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+format:
+  html:
+    toc: true
+    html-math-method: mathml
+vignette: >
+  %\VignetteIndexEntry{Simulating Missing Data}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: setup
+#| include: false
+has_lme4 <- requireNamespace("lme4", quietly = TRUE)
+set.seed(2026)
+```
+
+Real data sets have missing values. Whether they cause bias depends on *why* the values are missing. There are three possibilities:
+
+- **Missing completely at random (MCAR):** whether a value is missing has nothing to do with the data.
+- **Missing at random (MAR):** whether a value is missing depends only on values that were observed.
+- **Missing not at random (MNAR):** whether a value is missing depends on values that were not observed, such as the missing value itself.
+
+With real data, we cannot be sure which one is true. With simulated data, we decide. The simlevels package has no special functions for this, because none are needed: whether a value is missing is a binary variable, and it can have its own equation.
+
+```{r}
+#| label: library
+library(simlevels)
+```
+
+# Write an equation for what is missing
+
+Here, students' vocabulary and their teacher's conscientiousness affect their reading. The model also has three binary variables, one for each kind of missing data:
+
+```{r}
+#| label: model
+m <- ml_model('
+level: student
+  Reading ~ .4*Vocab
+  Reading ~~ .7*Reading
+  Vocab   ~~ .8*Vocab
+  mcar ~ -0.85*1
+  mar  ~ -1*1 + 1*Vocab
+  mnar ~ -1*1 + 1*Reading
+level: class
+  Reading ~ .2*Consc
+  Reading ~~ .1*Reading
+  Vocab   ~~ .2*Vocab
+  Consc   ~~ 1*Consc
+', family = list(mcar = binomial, mar = binomial, mnar = binomial))
+```
+
+The equations of a binary variable are about the log odds that it is 1. Here, 1 means that the student's reading score is missing:
+
+- `mcar` has only an intercept, so all students are equally likely to have a missing score.
+- `mar` depends on vocabulary, which is observed for everyone. Students with larger vocabularies are more likely to have a missing score.
+- `mnar` depends on the reading score itself. Better readers are more likely to have a missing score.
+
+# Remove the values
+
+Simulate complete data first. Then set the values to `NA` where the binary variable is 1:
+
+```{r}
+#| label: simulate
+d <- sim_multilevel(m, n = list(class = 200, student = 20), errors = FALSE)
+
+d_mcar <- d_mar <- d_mnar <- d
+d_mcar$Reading[d$mcar == 1] <- NA
+d_mar$Reading[d$mar == 1] <- NA
+d_mnar$Reading[d$mnar == 1] <- NA
+
+d_mar[c("class", "Vocab", "mar", "Reading")]
+```
+
+The complete data are still in `d`, so we can always see what is missing.
+
+# What missing data do to the estimates
+
+We fit the same model to the complete data and to each incomplete data set. The `lmer()` function leaves out students with missing scores.
+
+```{r}
+#| label: fit
+#| eval: !expr has_lme4
+f <- get_formula(m, "Reading")
+f
+
+data_sets <- list(complete = d, MCAR = d_mcar, MAR = d_mar, MNAR = d_mnar)
+get_effects <- function(data, formula) {
+  lme4::fixef(lme4::lmer(formula, data = data))
+}
+
+p <- get_parameters(m, "Reading")
+round(
+  cbind(
+    population = p$value[p$type == "fixed"],
+    sapply(data_sets, get_effects, formula = f)
+  ),
+  2
+)
+```
+
+With MCAR and MAR data, the estimates are near the population values. There is less information, so they are less precise, but they are not biased. With MNAR data, they are biased. Because the best readers are often missing, the mean of reading is too low, and so are the effects of its predictors.
+
+## MAR data can cause bias, too
+
+MAR data do not cause bias here because the model includes `Vocab`, which is what makes scores missing. If we leave it out and estimate only the mean of reading, which is 0 in the population, the result is different:
+
+```{r}
+#| label: means
+#| eval: !expr has_lme4
+get_mean <- function(data) {
+  unname(get_effects(data, Reading ~ 1 + (1 | class)))
+}
+round(sapply(data_sets, get_mean), 2)
+```
+
+Students with large vocabularies tend to be good readers, and their scores are often missing. A model without vocabulary cannot take that into account, so its estimate of the mean is too low.
+
+# Choose how much is missing
+
+If nothing predicts what is missing, the intercept is the log odds of the proportion you want. For 30%:
+
+```{r}
+#| label: qlogis
+qlogis(.30)
+```
+
+If there are predictors, the intercept also depends on how much they vary. Find it with simulated data: Look for the intercept that makes the mean probability equal to the proportion you want. For 30% missing and a slope of 1 for `Vocab`:
+
+```{r}
+#| label: find-intercept
+too_many <- function(intercept) {
+  mean(plogis(intercept + 1 * d$Vocab)) - .30
+}
+uniroot(too_many, interval = c(-10, 10))$root
+```
+
+That is why the intercepts in the model above are about -1. The proportion that is missing in each data set varies around 30%:
+
+```{r}
+#| label: proportions
+colMeans(d[c("mcar", "mar", "mnar")])
+```
+
+The slope says how strongly missing values depend on the predictor. A slope of 0 is the same as MCAR.
+
+# A class variable that is missing for whole classes
+
+If a teacher does not fill out a questionnaire, the teacher's conscientiousness is missing for every student in the class. To simulate this, put the equation at the class level. In this model, teachers of classes with fewer resources are less likely to respond:
+
+```{r}
+#| label: class-level
+m_class <- ml_model('
+level: student
+  Reading ~~ .9*Reading
+level: class
+  Reading ~ .2*Consc
+  Reading ~~ .1*Reading
+  Consc     ~~ 1*Consc
+  Resources ~~ 1*Resources
+  no_response ~ -1*1 + -0.5*Resources
+', family = list(no_response = binomial))
+
+d_class <- sim_multilevel(m_class, n = list(class = 100, student = 20), errors = FALSE)
+d_class$Consc[d_class$no_response == 1] <- NA
+```
+
+`Consc` is missing for all 20 students of a class, or for none of them:
+
+```{r}
+#| label: whole-classes
+n_missing <- tapply(is.na(d_class$Consc), d_class$class, sum)
+table(n_missing)
+```
+
+A mixed model with `Consc` as a predictor would leave out all the students in these classes, including their reading scores.
+
+# Dropout
+
+In longitudinal studies, people drop out. Once they have left, all their later scores are missing.
+
+Here, people are measured on 5 occasions, and their scores go up by 2 points each time, on average. On each occasion, people with low scores are more likely to drop out:
+
+```{r}
+#| label: growth-model
+growth <- ml_model('
+level: occasion
+  Score ~ rv("s_time")*time
+  Score ~~ 25*Score
+  drop ~ 8*1 + -0.2*Score
+level: person
+  Score  ~ 50*1
+  s_time ~ 2*1
+  Score  ~~ 25*Score
+  s_time ~~ 1*s_time
+', family = list(drop = binomial))
+
+d_growth <- sim_multilevel(
+  growth,
+  n = list(person = 500, occasion = 5),
+  values = list(time = 0:4),
+  errors = FALSE
+)
+```
+
+The message about the variance of `time` can be ignored, because its values are supplied in `values`.
+
+For a person with a score of 50, the log odds of dropping out are 8 - 0.2 × 50 = -2, which is a probability of `r round(plogis(-2), 2)`.
+
+## Dropout that depends on the current score (MNAR)
+
+The score that makes a person drop out is never observed, so these data are MNAR. Two steps are needed:
+
+1. Nobody drops out on the first occasion, so that everyone has at least one score.
+2. After the first time that `drop` is 1, everything is missing. Within each person, `cummax()` changes all the values after the first 1 to 1.
+
+```{r}
+#| label: dropout-mnar
+remove_after_dropout <- function(data, drop) {
+  drop[data$time == 0] <- 0
+  gone <- ave(drop, data$person, FUN = cummax)
+  data$Score[gone == 1] <- NA
+  data
+}
+
+growth_mnar <- remove_after_dropout(d_growth, d_growth$drop)
+```
+
+This works because the rows of each person are in order of time.
+
+## Dropout that depends on the previous score (MAR)
+
+People might drop out because of how they did *last* time. That score was observed, so these data are MAR. An equation cannot refer to an earlier occasion, so this kind of dropout is simulated afterward. The numbers are the same as in the equation of `drop`:
+
+```{r}
+#| label: dropout-mar
+previous <- ave(d_growth$Score, d_growth$person, FUN = \(x) c(NA, x[-length(x)]))
+probability <- plogis(8 - 0.2 * previous)
+probability[d_growth$time == 0] <- 0
+drop_mar <- rbinom(nrow(d_growth), size = 1, prob = probability)
+
+growth_mar <- remove_after_dropout(d_growth, drop_mar)
+```
+
+## Compare the results
+
+The percentage of people who are still in the study at each time:
+
+```{r}
+#| label: remaining
+growth_sets <- list(complete = d_growth, MAR = growth_mar, MNAR = growth_mnar)
+remaining <- sapply(growth_sets, \(x) tapply(!is.na(x$Score), x$time, mean))
+round(100 * remaining)
+```
+
+The mean of the observed scores at each time:
+
+```{r}
+#| label: observed-means
+observed <- sapply(growth_sets, \(x) tapply(x$Score, x$time, mean, na.rm = TRUE))
+round(observed, 1)
+```
+
+In both incomplete data sets, the observed means go up too fast, because the people with low scores have left. Mixed models do better than the means:
+
+```{r}
+#| label: growth-fits
+#| eval: !expr has_lme4
+f_growth <- get_formula(growth, "Score")
+p_growth <- get_parameters(growth, "Score")
+round(
+  cbind(
+    population = p_growth$value[p_growth$type == "fixed"],
+    sapply(growth_sets, get_effects, formula = f_growth)
+  ),
+  2
+)
+```
+
+With MAR dropout, the estimated growth is near the population value of 2, even though the observed means are misleading. The model uses each person's earlier scores, and those are what dropout depends on. With MNAR dropout, the model overestimates growth.
+
+# Ideas for a simulation study
+
+One data set shows what can happen, but not how often or how much on average. To find out, simulate many data sets with the `reps` argument of `sim_multilevel()`, and repeat these steps for each one (see `vignette("simlevels")`). You could compare
+
+- weak and strong dependence, by changing the slope of the missing data equation
+- mixed models, multiple imputation, and leaving out everyone with any missing value
+- values that are missing for students with those that are missing for whole classes
+
+If you need an exact percentage of missing values, or many patterns of missing values at once, see `ampute()` in the [mice](https://amices.org/mice/) package. It treats each row of the data as separate from the others, so it cannot remove a class variable for whole classes unless you give it a data set with one row for each class.
+
+---
+
+*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneider, CEHD, Temple University.*

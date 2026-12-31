@@ -112,6 +112,10 @@ data.frame(
 - [From item scores to multilevel
   models](https://wjschne.github.io/simlevels/articles/item-scores.html):
   add measurement error by simulating the items of a test
+- [Simulating missing
+  data](https://wjschne.github.io/simlevels/articles/missing-data.html):
+  values that are missing completely at random, at random, or not at
+  random, and dropout
 
 ------------------------------------------------------------------------
 
