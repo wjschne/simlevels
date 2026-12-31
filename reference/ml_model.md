@@ -51,7 +51,9 @@ An object of class `ml_model`: a list with
 
 - `assumed`: a tibble of the variances that were not specified
 
-- `family`: a tibble of the binary and count variables
+- `family`: a tibble of the binary, ordinal, and count variables
+
+- `thresholds`: a tibble of the thresholds of ordinal variables
 
 - `standardized`: is the model standardized?
 
@@ -80,7 +82,8 @@ lowest to highest. Each starts with the name of its level (e.g.,
 | `Y ~~ cor(.3)*X` | Correlation (of residuals). This is not lavaan syntax. |
 | `Y ~~ ar(.5)*Y` | Autocorrelation (of residuals). This is not lavaan syntax. |
 
-To subtract, add a negative value: `Y ~ 10*1 + -4*X`.
+To subtract, add a negative value: `Y ~ 10*1 + -4*X`. An ordinal
+variable has thresholds, as in `Y | -1*t1 + 1*t2`.
 
 **Where variables belong.** A variable belongs to the lowest level where
 it appears. Its equations at higher levels describe its random
@@ -105,6 +108,26 @@ These variables have no residual variance, because it depends on the
 expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at
 a higher level yet, which would need their true cluster means.
+
+**Ordinal variables**, such as ratings, have thresholds in the model
+instead of an intercept. With `Rating | -1*t1 + 0*t2 + 1.5*t3`, `Rating`
+has the values 1, 2, 3, and 4: one more than the number of thresholds.
+Thresholds must increase. The first is the log odds of a 1, the second
+is the log odds of a 1 or 2, and so on, for a unit whose predictors and
+random effects are 0. Here, the probability of a 1 is `plogis(-1)` =
+.27, and that of a 1 or 2 is `plogis(0)` = .5. Positive effects make
+higher values more likely, as in
+[`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html) and
+[`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html).
+
+The link is the logit. To use another, give the variable a binomial
+family with that link, as in `list(Rating = binomial("probit"))`. The
+links are logit, probit, and cauchit. With the probit link, the model is
+the same as lavaan's: a normal variable with a residual variance of 1 is
+cut at the thresholds. In other ways, ordinal variables are like binary
+ones: they have no residual variance, and can predict other variables
+only at their own level. As predictors, their values are the numbers 1,
+2, 3, and so on.
 
 **Autocorrelated residuals.** In longitudinal data, residuals that are
 close in time are often alike. With `Y ~~ 2*Y + ar(.5)*Y`, the residuals
@@ -152,11 +175,12 @@ within and between classes, and the two variances add up to 1. Then
 - It is an error if a variable's predictors and its variances at higher
   levels already give it a variance of more than 1.
 
-Binary and count variables are not standardized. Their equations are
-about the log odds or the log of the mean, as always, and can have
-intercepts and random slopes. An effect on them is for a predictor that
-is 1 total standard deviation higher. They cannot predict standardized
-variables or their random slopes yet, and neither can cluster sizes.
+Binary, ordinal, and count variables are not standardized. Their
+equations are about the log odds or the log of the mean, as always, and
+can have intercepts and random slopes. An effect on them is for a
+predictor that is 1 total standard deviation higher. They cannot predict
+standardized variables or their random slopes yet, and neither can
+cluster sizes.
 
 **Supplied values.** Variables such as times and treatment groups can
 have values that you give to

@@ -828,7 +828,7 @@ Table 4: Population Values and Estimates With Autocorrelated Residuals
 </div>
 </div>
 <p>The estimates are near the population values. A model without the autocorrelation would estimate the average growth well, but it would mistake some of the autocorrelation for differences between people, and overestimate the variances of the random intercepts and slopes.</p>
-</section></section><section class="section level2"><h2 id="binary-and-count-outcomes">Binary and count outcomes<a class="anchor" aria-label="anchor" href="#binary-and-count-outcomes"></a>
+</section></section><section class="section level2"><h2 id="binary-count-and-ordinal-outcomes">Binary, count, and ordinal outcomes<a class="anchor" aria-label="anchor" href="#binary-count-and-ordinal-outcomes"></a>
 </h2>
 <p>Some outcomes are not normal. In this model, students with lower grades have more absences, which is a count, and students with more absences are more likely to drop out, which is binary. Some schools have a program to prevent dropout. The <code>family</code> argument of <code><a href="../reference/ml_model.html">ml_model()</a></code> says which variables are not normal:</p>
 <div class="cell">
@@ -861,7 +861,7 @@ u_{\text{Dropout},j} &amp;\sim N(0, 1)
 </div>
 </div>
 <p>As in <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, the equations are about a function of the expected value. By default, that is the log odds for a binary variable and the log of the mean for a count. For another link, use the family with its link, such as <code>binomial("probit")</code> or <code>poisson("identity")</code>.</p>
-<p>Binary and count variables have no residual variance to specify, because it depends on the expected value. The random intercept of <code>Dropout</code> has a variance of 1 on the log odds scale.</p>
+<p>These variables have no residual variance to specify, because it depends on the expected value. The random intercept of <code>Dropout</code> has a variance of 1 on the log odds scale.</p>
 <p><code>GPA</code> and <code>Program</code> have no equations, so we can supply their values:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
@@ -978,11 +978,76 @@ Table 5: Population Values and Estimates for a Binary Outcome
 </figure>
 </div>
 </div>
-</section><section class="section level2"><h2 id="standardized-models">Standardized models<a class="anchor" aria-label="anchor" href="#standardized-models"></a>
+<section class="level2"><h3 id="ordinal-outcomes">Ordinal outcomes<a class="anchor" aria-label="anchor" href="#ordinal-outcomes"></a>
+</h3>
+<p>Many surveys have ratings, such as <em>disagree</em>, <em>neutral</em>, <em>agree</em>, and <em>strongly agree</em>. A variable is ordinal if the model has <em>thresholds</em> for it, with <code>|</code>. Three thresholds make four categories, which have the values 1, 2, 3, and 4:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">m_rating</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
+<span><span class="st">level: student</span></span>
+<span><span class="st">  Belonging | -1.5*t1 + -0.5*t2 + 1*t3</span></span>
+<span><span class="st">  Belonging ~ 0.6*Support</span></span>
+<span><span class="st">level: school</span></span>
+<span><span class="st">  Belonging ~~ 0.5*Belonging</span></span>
+<span><span class="st">'</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Variances not specified, so assumed:</span></span>
+<span><span class="co">#&gt;   1 at the student level: Support</span></span>
+<span><span class="co">#&gt;   0 at the school level: Support</span></span>
+<span><span class="fu"><a href="../reference/get_equations.html">get_equations</a></span><span class="op">(</span><span class="va">m_rating</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mtext mathvariant="bold">𝐋𝐞𝐯𝐞𝐥 𝟏: 𝐬𝐭𝐮𝐝𝐞𝐧𝐭</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">logit</mtext><mo stretchy="false" form="prefix">(</mo><mi>P</mi><mo stretchy="false" form="prefix">(</mo><msub><mtext mathvariant="normal">Belonging</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>≤</mo><mi>c</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>τ</mi><mrow><mtext mathvariant="normal">Belonging</mtext><mo>,</mo><mi>c</mi></mrow></msub><mo>−</mo><msub><mi>η</mi><mrow><mtext mathvariant="normal">Belonging</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>τ</mi><mtext mathvariant="normal">Belonging</mtext></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>1.5</mn><mo>,</mo><mi>−</mi><mn>0.5</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>η</mi><mrow><mtext mathvariant="normal">Belonging</mtext><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>b</mi><mrow><mtext mathvariant="normal">Belonging</mtext><mo>,</mo><mi>j</mi></mrow></msub><mo>+</mo><mn>0.6</mn><msub><mtext mathvariant="normal">Support</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mtext mathvariant="normal">Support</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mtext mathvariant="bold">𝐋𝐞𝐯𝐞𝐥 𝟐: 𝐬𝐜𝐡𝐨𝐨𝐥</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>b</mi><mrow><mtext mathvariant="normal">Belonging</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>u</mi><mrow><mtext mathvariant="normal">Belonging</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>u</mi><mrow><mtext mathvariant="normal">Belonging</mtext><mo>,</mo><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>0.5</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp;\textbf{Level 1: student} \\
+\text{logit}(P(\text{Belonging}_{ij} \le c)) &amp;= \tau_{\text{Belonging},c} - \eta_{\text{Belonging},ij} \\
+\tau_{\text{Belonging}} &amp;= (-1.5, -0.5, 1) \\
+\eta_{\text{Belonging},ij} &amp;= b_{\text{Belonging},j} + 0.6\text{Support}_{ij} \\
+\text{Support}_{ij} &amp;\sim N(0, 1) \\
+&amp;\textbf{Level 2: school} \\
+b_{\text{Belonging},j} &amp;= u_{\text{Belonging},j} \\
+u_{\text{Belonging},j} &amp;\sim N(0, 0.5)
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+</div>
+<p>The first threshold is the log odds of a 1, the second is the log odds of a 1 or 2, and the third is the log odds of a 1, 2, or 3, for a student whose predictors and random effects are 0. As probabilities, the differences between them are the probabilities of the categories:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.5</span>, <span class="op">-</span><span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.1824255 0.1951151 0.3535179 0.2689414</span></span></code></pre></div>
+</div>
+<p>The thresholds take the place of an intercept. A positive effect makes higher values more likely: here, students with more support are more likely to feel that they belong.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">d_rating</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span><span class="va">m_rating</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>school <span class="op">=</span> <span class="fl">100</span>, student <span class="op">=</span> <span class="fl">20</span><span class="op">)</span>, errors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">d_rating</span><span class="op">$</span><span class="va">Belonging</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   1   2   3   4 </span></span>
+<span><span class="co">#&gt; 425 379 584 612</span></span></code></pre></div>
+</div>
+<p>The formula is for <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm()</a></code>, which needs the outcome to be a factor:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">f_rating</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_formula.html">get_formula</a></span><span class="op">(</span><span class="va">m_rating</span>, <span class="st">"Belonging"</span><span class="op">)</span></span>
+<span><span class="va">f_rating</span></span>
+<span><span class="co">#&gt; factor(Belonging) ~ Support + (1 | school)</span></span>
+<span><span class="va">fit_rating</span> <span class="op">&lt;-</span> <span class="fu">ordinal</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">clmm</a></span><span class="op">(</span><span class="va">f_rating</span>, data <span class="op">=</span> <span class="va">d_rating</span><span class="op">)</span></span>
+<span><span class="va">p_rating</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_parameters.html">get_parameters</a></span><span class="op">(</span><span class="va">m_rating</span>, <span class="st">"Belonging"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  population <span class="op">=</span> <span class="va">p_rating</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">p_rating</span><span class="op">$</span><span class="va">type</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"threshold"</span>, <span class="st">"fixed"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_rating</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;         population estimate</span></span>
+<span><span class="co">#&gt; 1|2           -1.5    -1.54</span></span>
+<span><span class="co">#&gt; 2|3           -0.5    -0.49</span></span>
+<span><span class="co">#&gt; 3|4            1.0     0.95</span></span>
+<span><span class="co">#&gt; Support        0.6     0.53</span></span></code></pre></div>
+</div>
+<p>The link is the logit unless you choose another. In lavaan, thresholds mean the probit link: a normal variable is cut into categories. For that model, use <code>family = list(Belonging = binomial("probit"))</code> in <code><a href="../reference/ml_model.html">ml_model()</a></code>, and <code>link = "probit"</code> in <code>clmm()</code>.</p>
+</section></section><section class="section level2"><h2 id="standardized-models">Standardized models<a class="anchor" aria-label="anchor" href="#standardized-models"></a>
 </h2>
 <p>So far, we have chosen every variance ourselves. With <code>standardized = TRUE</code>, every variable has a mean of 0 and a total variance of 1, and the residual variances that make this true are found for you:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ .4*Vocab</span></span>
@@ -1007,7 +1072,7 @@ Table 5: Population Values and Estimates for a Binary Outcome
 </h3>
 <p>Random slopes keep the means and variances that you give them. Here, the effect of vocabulary is .3 on average, with a standard deviation of .1 (a variance of .01) among classes with equally conscientious teachers. It is smaller in classes with more conscientious teachers, who also have students with larger vocabularies:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_slopes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ rv("s_vocab")*Vocab</span></span>
@@ -1030,7 +1095,7 @@ Table 5: Population Values and Estimates for a Binary Outcome
 </h3>
 <p>Supplied values, such as times and treatment groups, keep their own units. The other variables have a mean of 0 and a total variance of 1 <em>when all supplied values are 0</em>. Here, that is at time 0 in the control group:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_growth_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: occasion</span></span>
 <span><span class="st">  Score ~ rv("s_time")*time</span></span>
@@ -1047,35 +1112,36 @@ Table 5: Population Values and Estimates for a Binary Outcome
 <p>The variance is 1 only at time 0. Because people grow at different rates, it is 1 + .04 × 4² = 1.64 at time 4. To have a variance of 1 at the last occasion instead, make that occasion time 0, with times such as <code>-4:0</code>.</p>
 </section><section class="level2"><h3 id="what-is-not-standardized">What is not standardized<a class="anchor" aria-label="anchor" href="#what-is-not-standardized"></a>
 </h3>
-<p>Binary and count variables are not standardized. Their equations are about their own scale, such as the log odds. For now, they cannot predict standardized variables, and neither can cluster sizes.</p>
+<p>Binary, ordinal, and count variables are not standardized. Their equations are about their own scale, such as the log odds. For now, they cannot predict standardized variables, and neither can cluster sizes.</p>
 </section></section><section class="section level2"><h2 id="many-data-sets">Many data sets<a class="anchor" aria-label="anchor" href="#many-data-sets"></a>
 </h2>
 <p>For a simulation study, use <code>reps</code>. All the data sets are in one tibble, and the <code>rep</code> column tells them apart. IDs start over in each data set, so fit the model to one <code>rep</code> at a time.</p>
 <p>How well are the effects in the first model estimated with only 30 classes of 10 students? One hundred data sets are enough to show how to find out. A real study would need more.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">many</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
 <span>  <span class="va">m</span>,</span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="fl">30</span>, student <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  reps <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>  errors <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: With this design, mixed models are likely to have singular fits:</span></span>
+<span><span class="co">#&gt;   Reading: about 25% of data sets</span></span>
+<span><span class="co">#&gt; The random effects vary too little to estimate well from these clusters. Use more clusters, larger clusters, or larger variances of random effects.</span></span>
 <span><span class="va">estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">many</span>, <span class="va">many</span><span class="op">$</span><span class="va">rep</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">f</span>, data <span class="op">=</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv, : Model failed to converge with max|grad| = 0.00228363 (tol = 0.002, component 1)</span></span>
-<span><span class="co">#&gt;   See ?lme4::convergence and ?lme4::troubleshooting.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  population <span class="op">=</span> <span class="va">p</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">p</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"fixed"</span><span class="op">]</span>,</span>
 <span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="va">estimates</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">estimates</span>, <span class="fl">1</span>, <span class="va">sd</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;             population   mean   sd</span></span>
-<span><span class="co">#&gt; (Intercept)        500 500.46 5.01</span></span>
-<span><span class="co">#&gt; Vocab               30  29.91 3.37</span></span>
-<span><span class="co">#&gt; Consc               20  19.99 5.77</span></span>
-<span><span class="co">#&gt; Vocab:Consc         -4  -4.49 3.47</span></span></code></pre></div>
+<span><span class="co">#&gt; (Intercept)        500 500.05 5.40</span></span>
+<span><span class="co">#&gt; Vocab               30  30.30 3.54</span></span>
+<span><span class="co">#&gt; Consc               20  20.23 5.66</span></span>
+<span><span class="co">#&gt; Vocab:Consc         -4  -4.49 3.95</span></span></code></pre></div>
 </div>
 <p>The <em>SD</em> of the estimates shows how much they vary from sample to sample.</p>
 <p>With data sets this small, lme4 sometimes warns that a model did not converge. In a real study, count these warnings and report them, because they are part of how well a design works.</p>
@@ -1086,7 +1152,7 @@ Table 5: Population Values and Estimates for a Binary Outcome
 </h2>
 <p>A student-level variable can also be a predictor at the class level. There, it is the <em>true mean</em> of the class: the mean that the class would have if it had infinitely many students.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ 2*Vocab</span></span>

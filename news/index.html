@@ -40,7 +40,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="simlevels-development-version">simlevels (development version)<a class="anchor" aria-label="anchor" href="#simlevels-development-version"></a></h2>
-<ul><li>
+<ul><li>Variables can be ordinal, such as ratings. <code>Rating | -1*t1 + 0*t2 + 1.5*t3</code> gives a variable with the values 1 to 4 its thresholds, in lavaan’s syntax. The link is the logit, or the probit or cauchit with <code>family</code>. <code><a href="../reference/get_formula.html">get_formula()</a></code> gives the formula for <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm()</a></code>.</li>
+<li>
 <code><a href="../reference/apa_population.html">apa_population()</a></code> accepts a list of fitted models, and puts their estimates side by side next to the population values.</li>
 <li>
 <code><a href="../reference/apa_population.html">apa_population()</a></code> puts population values beside the estimates of models fit with <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme()</a></code>, including the autocorrelation of residuals.</li>

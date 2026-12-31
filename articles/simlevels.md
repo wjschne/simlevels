@@ -635,7 +635,7 @@ autocorrelation would estimate the average growth well, but it would
 mistake some of the autocorrelation for differences between people, and
 overestimate the variances of the random intercepts and slopes.
 
-## Binary and count outcomes
+## Binary, count, and ordinal outcomes
 
 Some outcomes are not normal. In this model, students with lower grades
 have more absences, which is a count, and students with more absences
@@ -679,9 +679,9 @@ for a binary variable and the log of the mean for a count. For another
 link, use the family with its link, such as `binomial("probit")` or
 `poisson("identity")`.
 
-Binary and count variables have no residual variance to specify, because
-it depends on the expected value. The random intercept of `Dropout` has
-a variance of 1 on the log odds scale.
+These variables have no residual variance to specify, because it depends
+on the expected value. The random intercept of `Dropout` has a variance
+of 1 on the log odds scale.
 
 `GPA` and `Program` have no equations, so we can supply their values:
 
@@ -752,6 +752,93 @@ apa_population(m_dropout, fit = fit_dropout)
 | Constant            |  1.00      |  0.83 |      |      |       |        |
 
 Table 5: Population Values and Estimates for a Binary Outcome
+
+### Ordinal outcomes
+
+Many surveys have ratings, such as *disagree*, *neutral*, *agree*, and
+*strongly agree*. A variable is ordinal if the model has *thresholds*
+for it, with `|`. Three thresholds make four categories, which have the
+values 1, 2, 3, and 4:
+
+``` r
+
+m_rating <- ml_model('
+level: student
+  Belonging | -1.5*t1 + -0.5*t2 + 1*t3
+  Belonging ~ 0.6*Support
+level: school
+  Belonging ~~ 0.5*Belonging
+')
+#> Variances not specified, so assumed:
+#>   1 at the student level: Support
+#>   0 at the school level: Support
+get_equations(m_rating)
+```
+
+``` math
+\begin{aligned}
+&\textbf{Level 1: student} \\
+\text{logit}(P(\text{Belonging}_{ij} \le c)) &= \tau_{\text{Belonging},c} - \eta_{\text{Belonging},ij} \\
+\tau_{\text{Belonging}} &= (-1.5, -0.5, 1) \\
+\eta_{\text{Belonging},ij} &= b_{\text{Belonging},j} + 0.6\text{Support}_{ij} \\
+\text{Support}_{ij} &\sim N(0, 1) \\
+&\textbf{Level 2: school} \\
+b_{\text{Belonging},j} &= u_{\text{Belonging},j} \\
+u_{\text{Belonging},j} &\sim N(0, 0.5)
+\end{aligned}
+```
+
+The first threshold is the log odds of a 1, the second is the log odds
+of a 1 or 2, and the third is the log odds of a 1, 2, or 3, for a
+student whose predictors and random effects are 0. As probabilities, the
+differences between them are the probabilities of the categories:
+
+``` r
+
+diff(c(0, plogis(c(-1.5, -0.5, 1)), 1))
+#> [1] 0.1824255 0.1951151 0.3535179 0.2689414
+```
+
+The thresholds take the place of an intercept. A positive effect makes
+higher values more likely: here, students with more support are more
+likely to feel that they belong.
+
+``` r
+
+d_rating <- sim_multilevel(m_rating, n = list(school = 100, student = 20), errors = FALSE)
+table(d_rating$Belonging)
+#> 
+#>   1   2   3   4 
+#> 425 379 584 612
+```
+
+The formula is for
+[`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html), which
+needs the outcome to be a factor:
+
+``` r
+
+f_rating <- get_formula(m_rating, "Belonging")
+f_rating
+#> factor(Belonging) ~ Support + (1 | school)
+fit_rating <- ordinal::clmm(f_rating, data = d_rating)
+p_rating <- get_parameters(m_rating, "Belonging")
+data.frame(
+  population = p_rating$value[p_rating$type %in% c("threshold", "fixed")],
+  estimate = round(coef(fit_rating), 2)
+)
+#>         population estimate
+#> 1|2           -1.5    -1.54
+#> 2|3           -0.5    -0.49
+#> 3|4            1.0     0.95
+#> Support        0.6     0.53
+```
+
+The link is the logit unless you choose another. In lavaan, thresholds
+mean the probit link: a normal variable is cut into categories. For that
+model, use `family = list(Belonging = binomial("probit"))` in
+[`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md),
+and `link = "probit"` in `clmm()`.
 
 ## Standardized models
 
@@ -860,9 +947,9 @@ the last occasion instead, make that occasion time 0, with times such as
 
 ### What is not standardized
 
-Binary and count variables are not standardized. Their equations are
-about their own scale, such as the log odds. For now, they cannot
-predict standardized variables, and neither can cluster sizes.
+Binary, ordinal, and count variables are not standardized. Their
+equations are about their own scale, such as the log odds. For now, they
+cannot predict standardized variables, and neither can cluster sizes.
 
 ## Many data sets
 
@@ -882,22 +969,23 @@ many <- sim_multilevel(
   reps = 100,
   errors = FALSE
 )
+#> Warning: With this design, mixed models are likely to have singular fits:
+#>   Reading: about 25% of data sets
+#> The random effects vary too little to estimate well from these clusters. Use more clusters, larger clusters, or larger variances of random effects.
 estimates <- sapply(split(many, many$rep), function(x) {
   fit <- suppressMessages(lme4::lmer(f, data = x))
   lme4::fixef(fit)
 })
-#> Warning in checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv, : Model failed to converge with max|grad| = 0.00228363 (tol = 0.002, component 1)
-#>   See ?lme4::convergence and ?lme4::troubleshooting.
 data.frame(
   population = p$value[p$type == "fixed"],
   mean = round(rowMeans(estimates), 2),
   sd = round(apply(estimates, 1, sd), 2)
 )
 #>             population   mean   sd
-#> (Intercept)        500 500.46 5.01
-#> Vocab               30  29.91 3.37
-#> Consc               20  19.99 5.77
-#> Vocab:Consc         -4  -4.49 3.47
+#> (Intercept)        500 500.05 5.40
+#> Vocab               30  30.30 3.54
+#> Consc               20  20.23 5.66
+#> Vocab:Consc         -4  -4.49 3.95
 ```
 
 The *SD* of the estimates shows how much they vary from sample to

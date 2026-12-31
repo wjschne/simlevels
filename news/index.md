@@ -2,6 +2,13 @@
 
 ## simlevels (development version)
 
+- Variables can be ordinal, such as ratings.
+  `Rating | -1*t1 + 0*t2 + 1.5*t3` gives a variable with the values 1 to
+  4 its thresholds, in lavaan’s syntax. The link is the logit, or the
+  probit or cauchit with `family`.
+  [`get_formula()`](https://wjschne.github.io/simlevels/reference/get_formula.md)
+  gives the formula for
+  [`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html).
 - [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
   accepts a list of fitted models, and puts their estimates side by side
   next to the population values.

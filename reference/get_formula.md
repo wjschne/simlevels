@@ -43,6 +43,14 @@ with `center = FALSE`.
 [`lme4::glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html), with the
 family that the model has, such as `family = binomial`.
 
+**Ordinal outcomes** use the formula in
+[`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html), which
+needs a factor, so the formula has
+[`factor()`](https://rdrr.io/r/base/factor.html) around the outcome. If
+the model does not have the logit link, use the `link` argument. If the
+formula has no random effects, use
+[`ordinal::clm()`](https://rdrr.io/pkg/ordinal/man/clm.html).
+
 **Outcomes above the lowest level** need data with one row for each unit
 of their level, such as `d[!duplicated(d$class), ]` for a class-level
 outcome. If the formula has no random effects, use

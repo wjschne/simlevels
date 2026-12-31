@@ -38,7 +38,9 @@ are *u*, and residuals are *e*, each with the name of its variable in
 the subscript, before the letters of the units. The true cluster mean of
 a variable is \\\mu\\. A variable with no predictors or random effects
 has only its distribution. For a binary variable, \\\pi\\ is the
-probability of 1, and for a count, \\\lambda\\ is its mean.
+probability of 1, and for a count, \\\lambda\\ is its mean. An ordinal
+variable has thresholds, \\\tau\\, and its equation gives \\\eta\\,
+which is subtracted from them.
 
 **Numbered coefficients.** With `numbered = TRUE`, the random intercepts
 and slopes of the outcome are \\\beta\_{0j}\\, \\\beta\_{1j}\\, and so

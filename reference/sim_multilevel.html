@@ -108,7 +108,7 @@ are unique within a data set.</p></li>
 <li><p><code>n_</code> and the name of a level: the number of its units in the cluster</p></li>
 <li><p>if <code>errors = TRUE</code>, the random slopes, by name; the random effect of <code>Y</code>
 at the class level as <code>u_Y_class</code>; the residual of an outcome <code>Y</code> at
-the level where it belongs as <code>e_Y</code>; and what the equations of a binary or
+the level where it belongs as <code>e_Y</code>; and what the equations of a binary, ordinal, or
 count variable <code>Y</code> add up to (e.g., the log odds) as <code>eta_Y</code>. Those that do not vary are left out.</p></li>
 </ul></div>
     <div class="section level2">
@@ -139,7 +139,7 @@ also predicts as a raw score at its own level, so that its effect at a
 higher level is a <em>contextual</em> effect: what the cluster mean adds to the
 effect of the unit's own score. With <code>center = TRUE</code>, predictors are
 centered on their true cluster means in the next level up (except cluster
-sizes, supplied values, and binary and count variables), so that the effect at a higher level is the <em>between-cluster</em>
+sizes, supplied values, and binary, ordinal, and count variables), so that the effect at a higher level is the <em>between-cluster</em>
 effect.</p>
 <p><strong>Standardized models.</strong> The residual variances that give every variable a
 total variance of 1 depend on <code>center</code>. They are solved for again if

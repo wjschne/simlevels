@@ -84,6 +84,10 @@ true mean. The formula assumes that data were simulated with
 <code>center = FALSE</code>.</p>
 <p><strong>Binary and count outcomes</strong> use the same formula in <code><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">lme4::glmer()</a></code>, with
 the family that the model has, such as <code>family = binomial</code>.</p>
+<p><strong>Ordinal outcomes</strong> use the formula in <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm()</a></code>, which needs a
+factor, so the formula has <code><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor()</a></code> around the outcome. If the model does not
+have the logit link, use the <code>link</code> argument. If the formula has no random
+effects, use <code><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">ordinal::clm()</a></code>.</p>
 <p><strong>Outcomes above the lowest level</strong> need data with one row for each unit of
 their level, such as <code>d[!duplicated(d$class), ]</code> for a class-level outcome.
 If the formula has no random effects, use <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>.</p>

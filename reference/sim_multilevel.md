@@ -71,8 +71,8 @@ A tibble with one row for each unit of the lowest level. Its columns are
 - if `errors = TRUE`, the random slopes, by name; the random effect of
   `Y` at the class level as `u_Y_class`; the residual of an outcome `Y`
   at the level where it belongs as `e_Y`; and what the equations of a
-  binary or count variable `Y` add up to (e.g., the log odds) as
-  `eta_Y`. Those that do not vary are left out.
+  binary, ordinal, or count variable `Y` add up to (e.g., the log odds)
+  as `eta_Y`. Those that do not vary are left out.
 
 ## Details
 
@@ -115,9 +115,9 @@ By default, a variable also predicts as a raw score at its own level, so
 that its effect at a higher level is a *contextual* effect: what the
 cluster mean adds to the effect of the unit's own score. With
 `center = TRUE`, predictors are centered on their true cluster means in
-the next level up (except cluster sizes, supplied values, and binary and
-count variables), so that the effect at a higher level is the
-*between-cluster* effect.
+the next level up (except cluster sizes, supplied values, and binary,
+ordinal, and count variables), so that the effect at a higher level is
+the *between-cluster* effect.
 
 **Standardized models.** The residual variances that give every variable
 a total variance of 1 depend on `center`. They are solved for again if

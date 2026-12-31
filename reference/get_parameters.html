@@ -72,15 +72,15 @@ the name of an outcome for the values of its mixed model</p></dd>
     <p>A tibble. If <code>outcome</code> is <code>NULL</code>, it has one row for each value,
 with the columns</p><ul><li><p><code>level</code>: name of the level</p></li>
 <li><p><code>outcome</code>: the variable or random slope that the equation is about</p></li>
-<li><p><code>type</code>: <code>"mean"</code> (or intercept), <code>"effect"</code>, <code>"variance"</code>,
+<li><p><code>type</code>: <code>"threshold"</code>, <code>"mean"</code> (or intercept), <code>"effect"</code>, <code>"variance"</code>,
 <code>"covariance"</code>, or <code>"autocorrelation"</code>. Variances and covariances are of residuals if the outcome
 has predictors.</p></li>
-<li><p><code>term</code>: the predictor, the other variable of a covariance, or the time
+<li><p><code>term</code>: the threshold (e.g., <code>"t1"</code>), the predictor, the other variable of a covariance, or the time
 variable of an autocorrelation</p></li>
 <li><p><code>value</code></p></li>
 </ul><p>If <code>outcome</code> is a variable, it has one row for each parameter of the model
-in <code><a href="get_formula.html">get_formula()</a></code>, named as lme4 names them, with the columns</p><ul><li><p><code>type</code>: <code>"fixed"</code>, <code>"variance"</code>, <code>"covariance"</code>, or <code>"autocorrelation"</code></p></li>
-<li><p><code>group</code>: level of a random effect, or <code>"Residual"</code>. Binary and count
+in <code><a href="get_formula.html">get_formula()</a></code>, named as lme4 names them, with the columns</p><ul><li><p><code>type</code>: <code>"threshold"</code> (named as <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm()</a></code> does, e.g., <code>"1|2"</code>), <code>"fixed"</code>, <code>"variance"</code>, <code>"covariance"</code>, or <code>"autocorrelation"</code></p></li>
+<li><p><code>group</code>: level of a random effect, or <code>"Residual"</code>. Binary, ordinal, and count
 outcomes have no residual variance.</p></li>
 <li><p><code>term</code>: the term, and <code>term2</code> for the second term of a covariance or the
 time variable of an autocorrelation</p></li>
