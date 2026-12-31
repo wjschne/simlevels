@@ -46,6 +46,25 @@
 #' predict other variables at their own level. They cannot be predictors at a
 #' higher level yet, which would need their true cluster means.
 #'
+#' **Standardized models.** With `standardized = TRUE`, every variable has a mean
+#' of 0 and a total variance of 1, over the units of the level where it belongs.
+#' For example, the scores of students vary within and between classes, and the
+#' two variances add up to 1. Then
+#'
+#' * The residual variance of each variable at the level where it belongs is
+#'   solved for, so it cannot be specified. A message lists these variances.
+#' * Variances at higher levels can be specified, and are 0 if they are not.
+#'   For a variable without predictors, the variance at the class level is the
+#'   proportion of its variance that is between classes.
+#' * Effects are in units of the *total* standard deviations of the variables.
+#'   Software that standardizes each level separately, such as Mplus, gives
+#'   different values.
+#' * It is an error if a variable's predictors and its variances at higher
+#'   levels already give it a variance of more than 1.
+#'
+#' Standardized models cannot have intercepts, random slopes, products, powers,
+#' cluster sizes as predictors, or binary and count variables yet.
+#'
 #' **Cluster sizes** can be predictors. The number of students in a class is
 #' `n_student`, which belongs to the class level.
 #'
@@ -57,6 +76,8 @@
 #'   returned as is
 #' @param family list of the families of binary and count variables, named by
 #'   variable (see Details). All other variables are normal.
+#' @param standardized does every variable have a total variance of 1? Default
+#'   is `FALSE` (see Details).
 #'
 #' @returns An object of class `ml_model`: a list with
 #' * `levels`: names of the levels, lowest first
@@ -65,6 +86,8 @@
 #' * `terms`: a tibble with one row for each term of the equations
 #' * `cov`: a list of the covariance matrix of the residuals at each level
 #' * `assumed`: a tibble of the variances that were not specified
+#' * `family`: a tibble of the binary and count variables
+#' * `standardized`: is the model standardized?
 #' * `text`: the model syntax
 #' @export
 #'
@@ -81,18 +104,34 @@
 #'     Reading ~~ 625*Reading + cor(-.4)*s_vocab
 #'     s_vocab ~~ 100*s_vocab
 #' ')
-ml_model <- function(m, family = NULL) {
+#'
+#' # Every variable has a total variance of 1
+#' ml_model('
+#'   level: student
+#'     Reading ~ .4*Vocab
+#'   level: class
+#'     Reading ~ .2*Consc
+#'     Reading ~~ .1*Reading
+#'     Vocab ~~ .2*Vocab
+#' ', standardized = TRUE)
+ml_model <- function(m, family = NULL, standardized = FALSE) {
+  if (!is_switch(standardized)) stop_model("`standardized` must be TRUE or FALSE.")
   if (inherits(m, "ml_model")) {
     if (!is.null(family)) stop_model("`m` is already an `ml_model`. Use `family` when it is made from model syntax.")
+    if (standardized && !m$standardized) {
+      stop_model("`m` is already an `ml_model`. Use `standardized` when it is made from model syntax.")
+    }
     return(m)
   }
-  m <- read_model(m, family)
+  m <- read_model(m, family, standardized)
   announce_assumed(m$assumed)
+  if (standardized) announce_solved(m)
   m
 }
 
-# ml_model() without the message
-read_model <- function(m, family = NULL) {
+# ml_model() without the messages. The variances of a standardized model depend
+# on whether predictors are centered.
+read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE) {
   if (!is.character(m) || length(m) != 1 || is.na(m) || !nzchar(trimws(m))) {
     stop_model("`m` must be model syntax in a single string.")
   }
@@ -101,17 +140,20 @@ read_model <- function(m, family = NULL) {
   terms <- parsed$terms
   variables <- find_variables(terms, levels)
   family <- check_family(family, variables)
+  if (standardized) check_standardized(terms, variables, levels, family$name)
   covs <- lapply(seq_along(levels), \(l) residual_cov(l, terms, variables, levels, family$name))
   names(covs) <- levels
   assumed <- do.call(rbind, lapply(covs, attr, "assumed"))
-  covs <- lapply(covs, \(s) structure(s, assumed = NULL))
+  is_cor <- lapply(covs, attr, "is_cor")
+  covs <- lapply(covs, \(s) structure(s, assumed = NULL, is_cor = NULL))
   check_loops(terms, variables, levels, family$name)
 
   paths <- terms[terms$type == "path", c("level", "lhs", "value", "slope", "vars")]
   paths$level <- levels[paths$level]
   names(paths)[2] <- "outcome"
   variables$level <- levels[variables$level]
-  structure(
+  if (standardized) assumed <- assumed[assumed$level != variables$level[match(assumed$name, variables$name)], ]
+  m <- structure(
     list(
       levels = levels,
       variables = tibble::as_tibble(variables),
@@ -119,10 +161,12 @@ read_model <- function(m, family = NULL) {
       cov = covs,
       assumed = tibble::as_tibble(assumed),
       family = family,
+      standardized = standardized,
       text = m
     ),
     class = "ml_model"
   )
+  if (standardized) standardize(m, is_cor, center) else m
 }
 
 announce_assumed <- function(assumed) {
@@ -242,6 +286,7 @@ residual_cov <- function(l, terms, variables, levels, discrete = character()) {
   }
   s[cbind(own$lhs, own$lhs)] <- own$value
 
+  is_cor <- array(FALSE, dim(s), dimnames(s))
   pairs <- given[!same, ]
   for (i in seq_len(nrow(pairs))) {
     a <- pairs$lhs[i]
@@ -252,20 +297,26 @@ residual_cov <- function(l, terms, variables, levels, discrete = character()) {
       stop_model("`", a, " ~~ ", b, "` at the ", levels[l], " level needs `", none,
                  "` to vary there. Add its variance: `", none, " ~~ 1*", none, "`.")
     }
+    is_cor[a, b] <- is_cor[b, a] <- pairs$cor[i]
     s[a, b] <- s[b, a] <- pairs$value[i] * if (pairs$cor[i]) sds else 1
     if (abs(s[a, b]) > sds * (1 + 1e-8)) {
       stop_model("The covariance `", a, " ~~ ", b, "` at the ", levels[l],
                  " level implies a correlation of ", format(s[a, b] / sds, digits = 3), ".")
     }
   }
-  scale <- sqrt(ifelse(diag(s) > 0, diag(s), 1))
-  if (length(v) && min(eigen(s / outer(scale, scale), TRUE, TRUE)$values) < -1e-8) {
-    stop_model("The correlations at the ", levels[l], " level are not possible together ",
-               "(the matrix is not positive semidefinite).")
-  }
+  check_possible(s, levels[l])
   unset <- !v %in% c(own$lhs, no_residual)
   attr(s, "assumed") <- data.frame(level = rep(levels[l], sum(unset)), name = v[unset], value = default[unset])
+  attr(s, "is_cor") <- is_cor
   s
+}
+
+check_possible <- function(s, level) {
+  scale <- sqrt(ifelse(diag(s) > 0, diag(s), 1))
+  if (length(s) && min(eigen(s / outer(scale, scale), TRUE, TRUE)$values) < -1e-8) {
+    stop_model("The correlations at the ", level, " level are not possible together ",
+               "(the matrix is not positive semidefinite).")
+  }
 }
 
 # Feedback loops and cluster means ----
@@ -345,7 +396,7 @@ stop_mean <- function(name, level, term, is_size) {
 #' @export
 print.ml_model <- function(x, ...) {
   cat("<ml_model> ", length(x$levels), if (length(x$levels) == 1) " level: " else " levels: ",
-      paste(x$levels, collapse = " < "), "\n", sep = "")
+      paste(x$levels, collapse = " < "), if (x$standardized) " (standardized)", "\n", sep = "")
   for (l in x$levels) {
     cat("\n", l, "\n", sep = "")
     here <- x$variables[x$variables$level == l, ]

@@ -1,64 +1,22 @@
-# Evidence for MOD-9: can every variable have a total variance of 1?
-# A prototype for models with fixed slopes and no products. Not part of the
-# package. Usage, from the package folder: Rscript dev/checks/standardized.R
+# Evidence for MOD-9: does every variable in a standardized model have a mean of
+# 0 and a total variance of 1? Not part of the package. Usage, from the package
+# folder: Rscript dev/checks/standardized.R <random models>
 pkgload::load_all(quiet = TRUE)
+reps <- as.integer(c(commandArgs(TRUE), 60)[1])
 
-# Scores are linear in the residuals. Gives the coefficients of one level's
-# residuals in every variable, by following the rule in dev/ARCHITECTURE.md
-# with one residual set to 1 and the rest to 0.
-loadings <- function(m, from, center = FALSE) {
+# Variances of the simulated variables over the units of each one's own level,
+# with a z that takes the clusters into account: each data set is one of 10
+check <- function(text, center, sizes) {
+  m <- if (center) read_model(text, standardized = TRUE, center = TRUE) else suppressMessages(ml_model(text, standardized = TRUE))
   home <- home_levels(m)
-  top <- length(m$levels)
-  terms <- m$terms
-  at <- match(terms$level, m$levels)
-  v <- m$variables$name[m$variables$type == "variable"]
-  one <- function(source) {
-    equation <- function(q, l, x_value) {
-      i <- which(terms$outcome == q & at == l & lengths(terms$vars) > 0)
-      sum(vapply(i, \(i) terms$value[i] * x_value(terms$vars[[i]]), 1))
-    }
-    value <- function(q, l) {
-      if (l > top) return(0)
-      value(q, l + 1) + (l == from && q == source) + equation(q, l, \(x) predictor(x, l))
-    }
-    average <- function(q, l) {
-      if (l > top) return(0)
-      value(q, l) + if (center) 0 else sum(vapply(seq_len(l - 1), \(k) equation(q, k, \(x) average(x, l)), 1))
-    }
-    score <- \(x, l) if (home[[x]] < l) average(x, l) else value(x, l)
-    predictor <- \(x, l) score(x, l) - if (center) average(x, l + 1) else 0
-    vapply(v, \(q) value(q, home[[q]]), 1)
+  v <- names(home)
+  one <- function(i) {
+    d <- suppressWarnings(sim_multilevel(m, sizes, errors = FALSE, center = center))
+    vapply(v, \(x) mean((if (home[[x]] == 1) d[[x]] else d[[x]][!duplicated(d[[m$levels[home[[x]]]]])])^2), 1)
   }
-  sources <- rownames(m$cov[[from]])
-  matrix(vapply(sources, one, numeric(length(v))), length(v), dimnames = list(v, sources))
-}
-
-# Solves for the residual variance of each variable at the level where it
-# belongs. Residual correlations are kept.
-standardize <- function(m, center = FALSE) {
-  stopifnot(all(lengths(m$terms$vars) <= 1), !any(nzchar(m$terms$slope)), !any(m$variables$type == "size"))
-  home <- home_levels(m)
-  load <- lapply(seq_along(m$levels), \(l) loadings(m, l, center))
-  r <- lapply(m$cov, \(s) {
-    d <- sqrt(ifelse(diag(s) > 0, diag(s), 1))
-    s / outer(d, d)
-  })
-  for (i in 1:200) {
-    parts <- mapply(\(b, s) rowSums((b %*% s) * b), load, m$cov)
-    parts <- matrix(parts, ncol = length(load), dimnames = list(names(home), m$levels))
-    gap <- 1 - rowSums(parts)
-    if (max(abs(gap)) < 1e-10) break
-    for (q in names(gap)) {
-      s <- m$cov[[home[[q]]]]
-      psi <- s[q, q] + gap[[q]]
-      if (psi < 0) return(list(impossible = q, needs = psi))
-      sd <- sqrt(diag(s))
-      sd[q] <- sqrt(psi)
-      s[] <- r[[home[[q]]]] * outer(sd, sd)
-      m$cov[[home[[q]]]] <- s
-    }
-  }
-  list(m = m, parts = parts, iterations = i)
+  s <- matrix(vapply(1:10, one, numeric(length(v))), length(v))
+  data.frame(variable = v, residual = vapply(v, \(x) m$cov[[home[[x]]]][x, x], 1),
+             simulated = rowMeans(s), z = (rowMeans(s) - 1) / (apply(s, 1, sd) / sqrt(10)))
 }
 
 models <- list(
@@ -97,25 +55,48 @@ models <- list(
     level: class
       Y ~~ .2*Y"
 )
-n <- list(two = list(class = 20000, student = 8), three = list(school = 4000, class = 5, student = 8))
+n <- list(two = list(class = 2000, student = 8), three = list(school = 1000, class = 4, student = 5))
 set.seed(1)
 for (i in names(models)) for (center in c(FALSE, TRUE)) {
-  m <- suppressMessages(ml_model(models[[i]]))
-  s <- standardize(m, center)
-  d <- suppressMessages(sim_multilevel(s$m, n[[length(m$levels) - 1]], errors = FALSE, center = center))
-  v <- rownames(s$parts)
-  home <- home_levels(m)[v]
-  # Variances over the units of each variable's own level
-  sample <- vapply(v, \(x) var(if (home[[x]] == 1) d[[x]] else d[[x]][!duplicated(d[[m$levels[home[[x]]]]])]), 1)
-  cat("\n", i, if (center) " (centered)", ": ", s$iterations, " passes\n", sep = "")
-  psi <- vapply(v, \(x) s$m$cov[[home[[x]]]][x, x], 1)
-  print(round(cbind(s$parts, total = rowSums(s$parts), simulated = sample, residual = psi), 3))
+  cat("\n", i, if (center) " (centered)", ":\n", sep = "")
+  x <- check(models[[i]], center, n[[1 + grepl("school", models[[i]])]])
+  print(cbind(x[1], round(x[-1], 3)), row.names = FALSE)
 }
 
-cat("\nEffects that are too large:\n")
-m <- suppressMessages(ml_model("level: a\n Y ~ .8*X + .7*Z\nlevel: b\n Y ~~ .3*Y"))
-str(standardize(m))
+# Random models: 4 student variables and 2 class variables in 3 levels, with
+# random effects, correlations, contextual effects, and centering
+random_model <- function() {
+  b <- \(k = 1) round(runif(k, -.35, .35), 2)
+  some <- \(x, p = .6) paste(x[runif(length(x)) < p], collapse = "\n")
+  paste0(
+    "level: student\n A ~~ ", b(), "*B\n",
+    some(paste0("C ~ ", b(2), "*", c("A", "B"))), "\n", some(paste0("D ~ ", b(3), "*", c("A", "B", "C"))), "\n",
+    " D ~~ cor(", b(), ")*C",
+    "\nlevel: class\n A ~~ .2*A\n B ~~ .1*B\n A ~~ cor(", b(), ")*B\n P ~~ cor(", b(), ")*A\n",
+    some(paste0("Q ~ ", b(2), "*", c("P", "A"))), "\n",
+    some(paste0("D ~ ", b(5), "*", c("A", "B", "C", "P", "Q"))), "\n C ~ ", b(), "*P\n D ~~ .1*D",
+    "\nlevel: school\n A ~~ .05*A\n P ~~ .1*P\n R ~~ cor(", b(), ")*P\n D ~ ", b(), "*R\n D ~~ .05*D"
+  )
+}
+one <- function(i) {
+  set.seed(i)
+  text <- random_model()
+  out <- tryCatch(check(text, i %% 2 == 0, list(school = 1000, class = 4, student = 5)), error = conditionMessage)
+  if (is.character(out)) data.frame(model = i, variable = out, residual = NA, simulated = NA, z = NA) else cbind(model = i, out)
+}
+cl <- parallel::makeCluster(min(8, max(1, parallel::detectCores() - 2)))
+invisible(parallel::clusterEvalQ(cl, suppressMessages(pkgload::load_all(quiet = TRUE))))
+parallel::clusterExport(cl, c("check", "random_model"))
+x <- do.call(rbind, parallel::parLapplyLB(cl, seq_len(reps), one))
+parallel::stopCluster(cl)
+refused <- is.na(x$z)
+cat("\n", reps, " random models, ", sum(refused), " refused:\n", sep = "")
+print(unique(x$variable[refused]))
+x <- x[!refused, ]
+cat(nrow(x), "variances: mean =", round(mean(x$simulated), 4), "; range =", round(range(x$simulated), 3),
+    "\nSD of z =", round(sd(x$z), 2), "(1.13 expected, for t with 9 df); largest |z| =", round(max(abs(x$z)), 2), "\n")
 
+# For later: random slopes are not supported yet
 cat("\nRandom slope with mean .3 and SD .3: variance of Y other than its residual, by the mean of X\n")
 for (mu in c(0, 1, 3)) {
   m <- suppressMessages(ml_model(paste0(

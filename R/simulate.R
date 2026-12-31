@@ -44,6 +44,11 @@
 #' sizes, supplied values, and binary and count variables), so that the effect at a higher level is the *between-cluster*
 #' effect.
 #'
+#' **Standardized models.** The residual variances that give every variable a
+#' total variance of 1 depend on `center`. They are solved for again if
+#' `center = TRUE`, so they can differ from those in the model, which are for
+#' `center = FALSE`. `values` cannot be used with a standardized model.
+#'
 #' **Singular fits.** A mixed model has a singular fit if an estimated variance
 #' of a random effect is 0, or if random effects are estimated to be perfectly
 #' correlated. A warning says so if at least 25% of data sets from a design are
@@ -128,6 +133,9 @@ sim_multilevel <- function(m, n, values = NULL, reps = 1, errors = TRUE, center 
     announce_assumed(m$assumed[!m$assumed$name %in% names(values), ])
   }
   n <- check_n(n, m$levels)
+  if (m$standardized && length(values)) {
+    stop_model("`values` cannot be used with a standardized model, because the variances of supplied values are not known.")
+  }
   values <- check_values(values, m)
   # Supplied variables have no residuals
   m$cov <- lapply(m$cov, function(s) {
@@ -139,6 +147,7 @@ sim_multilevel <- function(m, n, values = NULL, reps = 1, errors = TRUE, center 
   if (!is_count(min_size)) stop_model("`min_size` must be a whole number of at least 1.")
   if (!is_switch(errors)) stop_model("`errors` must be TRUE or FALSE.")
   if (!is_switch(center)) stop_model("`center` must be TRUE or FALSE.")
+  if (m$standardized && center) m <- read_model(m$text, standardized = TRUE, center = TRUE)
 
   plan <- make_plan(m, errors)
   plan$values <- values

@@ -47,22 +47,14 @@ Here, students' vocabulary affects their reading, and so does the conscientiousn
 m <- ml_model('
 level: student
   Reading ~ .4*Vocab
-  Reading ~~ .7*Reading
-  Vocab   ~~ .8*Vocab
 level: class
   Reading ~ .2*Consc
   Reading ~~ .1*Reading
   Vocab   ~~ .2*Vocab
-  Consc   ~~ 1*Consc
-')
+', standardized = TRUE)
 ```
 
-Means are 0 unless the model says otherwise. The variances were chosen so that each variable has a total variance of 1:
-
-- `Vocab` varies within classes (.8) and between them (.2): .8 + .2 = 1.
-- `Reading` has variance from `Vocab` (.4² × 1 = .16), from `Consc` (.2² × 1 = .04), and from its residuals in the class (.1) and student (.7) equations: .16 + .04 + .1 + .7 = 1.
-
-These sums are right because the predictors are not correlated with each other or with the residuals.
+With `standardized = TRUE`, every variable has a mean of 0 and a total variance of 1. The message lists the residual variances that make this true. For example, vocabulary has a variance of .2 between classes, so its variance within classes is .8.
 
 ```{r}
 #| label: abilities

@@ -4,7 +4,7 @@
 \alias{ml_model}
 \title{Read a multilevel path model}
 \usage{
-ml_model(m, family = NULL)
+ml_model(m, family = NULL, standardized = FALSE)
 }
 \arguments{
 \item{m}{model syntax as a single string, or an \code{ml_model}, which is
@@ -12,6 +12,9 @@ returned as is}
 
 \item{family}{list of the families of binary and count variables, named by
 variable (see Details). All other variables are normal.}
+
+\item{standardized}{does every variable have a total variance of 1? Default
+is \code{FALSE} (see Details).}
 }
 \value{
 An object of class \code{ml_model}: a list with
@@ -22,6 +25,8 @@ where each belongs
 \item \code{terms}: a tibble with one row for each term of the equations
 \item \code{cov}: a list of the covariance matrix of the residuals at each level
 \item \code{assumed}: a tibble of the variances that were not specified
+\item \code{family}: a tibble of the binary and count variables
+\item \code{standardized}: is the model standardized?
 \item \code{text}: the model syntax
 }
 }
@@ -70,6 +75,26 @@ expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at a
 higher level yet, which would need their true cluster means.
 
+\strong{Standardized models.} With \code{standardized = TRUE}, every variable has a mean
+of 0 and a total variance of 1, over the units of the level where it belongs.
+For example, the scores of students vary within and between classes, and the
+two variances add up to 1. Then
+\itemize{
+\item The residual variance of each variable at the level where it belongs is
+solved for, so it cannot be specified. A message lists these variances.
+\item Variances at higher levels can be specified, and are 0 if they are not.
+For a variable without predictors, the variance at the class level is the
+proportion of its variance that is between classes.
+\item Effects are in units of the \emph{total} standard deviations of the variables.
+Software that standardizes each level separately, such as Mplus, gives
+different values.
+\item It is an error if a variable's predictors and its variances at higher
+levels already give it a variance of more than 1.
+}
+
+Standardized models cannot have intercepts, random slopes, products, powers,
+cluster sizes as predictors, or binary and count variables yet.
+
 \strong{Cluster sizes} can be predictors. The number of students in a class is
 \code{n_student}, which belongs to the class level.
 
@@ -90,4 +115,14 @@ ml_model('
     Reading ~~ 625*Reading + cor(-.4)*s_vocab
     s_vocab ~~ 100*s_vocab
 ')
+
+# Every variable has a total variance of 1
+ml_model('
+  level: student
+    Reading ~ .4*Vocab
+  level: class
+    Reading ~ .2*Consc
+    Reading ~~ .1*Reading
+    Vocab ~~ .2*Vocab
+', standardized = TRUE)
 }

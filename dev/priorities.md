@@ -61,7 +61,8 @@ None.
 - [x] **Supplied values for predictors that have no equation**, such as times and treatment groups: `values` in `sim_multilevel()` (MOD-10, 2026-12-30). A function is called once per cluster of the level above, and once at the highest level, which suits both `time` and `intervention`
 - [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
 - [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE)
-- [ ] Standardized coefficients (MOD-9), for models with fixed slopes first. Prototype: `dev/checks/standardized.R`. Random slopes look possible later: with a slope independent of its predictor, a formula matched the simulated variance
+- [x] Standardized coefficients (MOD-9) for models with fixed slopes: `standardized` in `ml_model()` (2026-12-31)
+- [ ] Standardized models with binary and count variables that predict nothing, such as missing data indicators, and then with random slopes. Random slopes look possible: with a slope independent of its predictor, a formula matched the simulated variance (`dev/checks/standardized.R`)
 - [ ] Non-normal residuals and ordinal outcomes
 - [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
 - [ ] Latent variables (`=~`)

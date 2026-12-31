@@ -1,6 +1,6 @@
 # simlevels architecture
 
-How model text becomes data. Built so far: `parse.R`, `model.R`, `family.R`, `sizes.R`, `values.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
+How model text becomes data. Built so far: `parse.R`, `model.R`, `family.R`, `standardize.R`, `sizes.R`, `values.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
 
 ## The shape of it
 
@@ -48,6 +48,7 @@ An `ml_model` holds what the text said, so every later step reads the same table
 - `variables`: each variable, random slope, and size used, with the level where it belongs
 - `assumed`: the variances that were not specified
 - `family`: one row per binary or count variable, with its family and link
+- `standardized`: whether the residual variances were solved for (MOD-9)
 - `text`: the original syntax
 
 ## Sizes
@@ -64,6 +65,8 @@ Sizes are made from the top down. A function in `n` receives the number of paren
 
 **Reproducibility.** Residuals are drawn before anything is computed, in a fixed order, so that reordering equations gives the same data (MOD-6).
 
+**Standardized models.** With fixed slopes and no products, every variable is a weighted sum of the residuals of all levels. `residual_loadings()` finds the weights with the rule above, and the variance of a variable is a quadratic function of its own residual *SD*. A residual affects only its own variable and what that variable causes, so solving causes first gives an exact answer in one pass. In `dev/checks/standardized.R`, the 417 variances of 60 random three-level models had a mean of 1.000 in simulated data and ranged from .97 to 1.03 (2026-12-31).
+
 **Singular fits.** The risk is the chance that the estimated covariance matrix of the random effects is not positive definite, treating the clusters' estimated effects as Wishart. The information about each cluster's effects is summed from the lowest level up, so any number of levels works. In `dev/checks/singular.R` (15 designs, one run of 200 data sets each and one of 100, 2026-12-30), predictions were mostly within .05 of the observed rates. They were too low with two random slopes (.39 predicted, .48 and .53 observed) and with 15 schools (about .4 predicted, .48 and .60 observed), so the risk is understated when several effects vary. `lmer()` also had singular fits in 1% to 4% of data sets from some designs with a predicted risk of 0. For binary and count outcomes, each unit's information is that of a generalized linear model at its true linear predictor. In 4 designs with 100 data sets each, predictions were within .05 of the rates from `glmer()`.
 
 ## Files
@@ -73,6 +76,7 @@ Sizes are made from the top down. A function in `n` receives the number of paren
 | `parse.R` | Text to tables. The only file that calls lavaan |
 | `model.R` | `ml_model()`, checks (including `check_loops()`, which follows quantities in the order the simulation will), print method |
 | `family.R` | Binary and count variables: checks, expected values, and draws. In `sim_once()`, the rule gives the linear predictor, and the value is drawn from it with a uniform number that was drawn beforehand (MOD-6) |
+| `standardize.R` | Standardized models: checks, and residual variances that give every variable a total variance of 1 |
 | `sizes.R` | `n` to nested IDs |
 | `values.R` | Supplied values: checks, and one value for each unit. In `sim_once()`, they take the place of the rule |
 | `simulate.R` | `sim_multilevel()` and the rule above |

@@ -15,6 +15,7 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 | Model | `m` | none |
 | Sizes, a list named by level | `n` | none |
 | Families of binary and count variables, a list named by variable | `family` | `NULL` (all normal) |
+| Give every variable a total variance of 1 | `standardized` | `FALSE` |
 | Include random effects, slopes, and residuals | `errors` | `TRUE` |
 | Values of variables that have no equation, a list named by variable | `values` | `NULL` |
 | Center lower-level predictors on their true cluster means | `center` | `FALSE` |
@@ -41,13 +42,14 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 
 **MOD-8: Text is never silently misread.** lavaan's warnings are errors here, and `check_text()` refuses what lavaan misreads without a warning. For example, lavaan reads `500*1 - 4*C` as `-3*C`, and `1*X, Z` as `1*Z`. New cases go in `test-parse.R`.
 
-**MOD-9: In a standardized model, every variable has a mean of 0 and a total variance of 1**, over the units of the level where it belongs. *Not built; checked in `dev/checks/standardized.R`.*
+**MOD-9: In a standardized model, every variable has a mean of 0 and a total variance of 1**, over the units of the level where it belongs. It is made with `standardized = TRUE` in `ml_model()`. *Checked in `dev/checks/standardized.R`.*
 
-- The residual variance at that level is solved for, so setting it is an error.
+- The residual variance at that level is solved for, so setting it is an error. A message lists the solutions, as it does defaults (MOD-4).
 - Residual variances at higher levels are set by the user, and are 0 if omitted.
-- Nonzero intercepts, random slopes, products, and cluster sizes as predictors are errors for now.
+- Nonzero intercepts, random slopes, products, cluster sizes as predictors, binary and count variables, and supplied values are errors for now.
+- `cor()` stays a correlation of residuals, and a covariance stays a covariance, whatever the variances turn out to be.
 - If a variable's effects and higher-level variances exceed 1, the error names the variable and the excess.
-- The solution depends on `center`, so it cannot be found without knowing which is used.
+- The solution depends on `center`. The model has the one for `center = FALSE`, and `sim_multilevel(center = TRUE)` solves again.
 - Effects are in total *SD* units, which the help page must say, because software that standardizes each level separately (e.g., Mplus) gives different values.
 
 **MOD-10: Values can be supplied for variables that the model says nothing about but their effects.** An equation, variance, or covariance of a supplied variable is an error, not ignored. A function is called once for each cluster of the level above, so that it can give times and balanced assignment within clusters, and once at the highest level. Supplied values are never centered, and their true cluster means are not known, so they cannot be predictors above their own level.
