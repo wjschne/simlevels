@@ -230,8 +230,13 @@ population_beside <- function(m, outcome, fit, labels, ...) {
 
   rows <- which(!is.na(out[["*B*"]]) & nzchar(trimws(out[["*B*"]])))
 
-  # Population values in the order of the estimates
-  key <- \(group, a, b) paste(group, same_term(a), same_term(b))
+  # Population values in the order of the estimates. The two terms of a
+  # correlation can be in either order.
+  key <- function(group, a, b) {
+    a <- same_term(a)
+    b <- same_term(b)
+    paste(group, pmin(a, b), pmax(a, b), sep = "\n")
+  }
   same_term <- function(x) {
     vapply(strsplit(ifelse(is.na(x), "", x), ":", fixed = TRUE), \(s) paste(sort(s), collapse = ":"), "")
   }
@@ -289,6 +294,11 @@ population_beside_list <- function(m, outcome, fits, labels, ...) {
     defaults[!names(defaults) %in% names(dots)]
   ))
   paths <- label_paths(out[[1]])
+  # Beside a mixed model, the terms of lm() and glm() fits are under the heading
+  # of its fixed effects
+  under <- paste("Fixed effects", alone$path, sep = "\n")
+  moved <- !alone$path %in% paths & under %in% paths
+  alone$path[moved] <- under[moved]
   if (!all(alone$path %in% paths)) {
     stop_model("The rows of the table do not match those of each model, so population values cannot be added.")
   }

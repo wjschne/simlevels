@@ -100,7 +100,7 @@ test_that("lme() fits work, with autocorrelations", {
   expect_equal(value_of(x, "Time"), c("2.00", "1.00"))
   expect_equal(value_of(x, "*r* (Constant, X)"), ".20")
   expect_equal(value_of(x, "*r* (Constant, Time)"), ".10")
-  # apa7 0.4.0 leaves this row out
+  # Early development versions of apa7 0.4.0.9000 leave this row out
   expect_true(all(value_of(x, "*r* (X, Time)") == ".30"))
   expect_equal(value_of(x, "Residual"), "3.00")
   expect_equal(value_of(x, phi), ".50")
@@ -115,6 +115,28 @@ test_that("lme() fits work, with autocorrelations", {
   d$half <- d$person %% 2
   fit <- nlme::lme(Y ~ X + time, d, ~ 1 | person, weights = nlme::varIdent(form = ~ 1 | half))
   expect_equal(utils::tail(plain(beside(by_time, fit)$Population), 2), c("3.00", ""))
+})
+
+test_that("the slopes of a fit can be in another order than those of the model", {
+  skip_if_not_installed("lme4")
+  m <- quiet("
+    level: occasion
+      Y ~ rv('s')*time + rv('r')*X
+      Y ~~ 9*Y
+    level: person
+      Y ~ 50*1
+      s ~ 2*1
+      r ~ 3*1
+      Y ~~ 25*Y + cor(.1)*s + cor(.2)*r
+      s ~~ 1*s + cor(.3)*r
+      r ~~ 4*r", supplied = "time")
+  set.seed(1)
+  d <- as.data.frame(sim(m, list(person = 60, occasion = 7), values = list(time = 0:6)))
+  lmer <- \(f) suppressMessages(suppressWarnings(lme4::lmer(f, data = d)))
+  x <- apa_population(m, fit = lmer(Y ~ X + time + (X + time | person)))
+  expect_equal(value_of(x, "*r* (X, Time)"), ".30")
+  x <- apa_population(m, fit = lmer(Y ~ X + time + (time + X | person)))
+  expect_equal(value_of(x, "*r* (Time, X)"), ".30")
 })
 
 test_that("lme() fits with nested groups work", {
@@ -164,9 +186,13 @@ test_that("population values are beside a list of fits", {
   f <- get_formula(m, "Skill")
   inside <- lapply(list(A = d, B = d[d$school <= 12, ]), \(hidden) suppressMessages(suppressWarnings(lme4::lmer(f, data = hidden))))
   expect_equal(value_of(apa_population(m, fit = inside), "Consc"), "3.00")
-  # lm() fits have no headings
-  y <- apa_population(m, fit = list(large, lm(Skill ~ Practice, d)))
-  expect_equal(utils::tail(plain(y$Population), 2), c("50.00", "5.00"))
+  # lm() fits have no headings of their own, in either order
+  single <- lm(Skill ~ Practice, d)
+  for (mixed_and_single in list(list(Large = large, Single = single), list(Single = single, Large = large))) {
+    y <- apa_population(m, fit = mixed_and_single)
+    expect_equal(plain(y$Population)[nzchar(plain(y[["Single_*B*"]]))], c("50.00", "5.00"))
+    expect_setequal(estimate(y, "Large_*B*"), estimate(apa_population(m, fit = large), "*B*"))
+  }
   expect_error(apa_population(m, fit = list()), "empty")
   expect_error(apa_population(m, fit = list(large, 1)), "or a list of them")
   expect_error(apa_population(m, fit = list(large, lm(Practice ~ 1, d))), "outcome of `fit` is Practice")

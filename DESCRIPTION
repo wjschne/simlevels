@@ -22,6 +22,7 @@ Suggests:
     knitr,
     lme4,
     lmerTest,
+    MASS,
     mirt,
     nlme,
     ordinal,
