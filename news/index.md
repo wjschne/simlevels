@@ -1,0 +1,36 @@
+# Changelog
+
+## simlevels 0.0.0.9000
+
+- [`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md)
+  reads a multilevel path model in lavaan syntax and checks it.
+- Variables can be binary or counts, with the `family` argument of
+  [`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md).
+  Their equations are about the log odds, the log of the mean, or
+  another link, as in [`glm()`](https://rdrr.io/r/stats/glm.html).
+- [`sim_multilevel()`](https://wjschne.github.io/simlevels/reference/sim_multilevel.md)
+  simulates data from a model with any number of nested levels. Cluster
+  sizes can be a number, a vector, or a function.
+- [`sim_multilevel()`](https://wjschne.github.io/simlevels/reference/sim_multilevel.md)
+  can use supplied values for predictors that have no equation, such as
+  times and treatment groups, with its `values` argument.
+- [`sim_multilevel()`](https://wjschne.github.io/simlevels/reference/sim_multilevel.md)
+  warns when a design is likely to give singular fits in at least 25% of
+  data sets. The data are not affected.
+- [`get_formula()`](https://wjschne.github.io/simlevels/reference/get_formula.md)
+  writes the lme4 formula of an outcome.
+- [`get_parameters()`](https://wjschne.github.io/simlevels/reference/get_parameters.md)
+  gets the population values of a model, or of the mixed model of one
+  outcome, with the names that lme4 uses.
+- [`get_equations()`](https://wjschne.github.io/simlevels/reference/get_equations.md)
+  writes the equations in LaTeX, level by level or combined.
+- [`vignette("simlevels")`](https://wjschne.github.io/simlevels/articles/simlevels.md)
+  shows how to get started.
+- [`vignette("item-scores")`](https://wjschne.github.io/simlevels/articles/item-scores.md)
+  simulates item scores with the mirt package, scores the tests, and
+  fits a multilevel model to the scores.
+- [`apa_population()`](https://wjschne.github.io/simlevels/reference/apa_population.md)
+  makes APA-style tables of population values with the apa7 package,
+  alone or beside the estimates of a fitted model.
+  [`apa7::apa_parameters()`](https://wjschne.github.io/apa7/reference/apa_parameters.html)
+  works with models, too.
