@@ -2,7 +2,7 @@
 
 Working checklist. Check items off (`- [x]`) as they are finished, and add new items under the right section.
 
-Last reviewed: 2026-12-30
+Last reviewed: 2026-12-31
 
 ## Purpose
 
@@ -46,32 +46,33 @@ None.
 - [x] Port the prototype's tests, and add a three-level recovery check (2026-12-30: `dev/checks/recovery.R`)
 - [x] Vignette from `dev/examples.md` (2026-12-30: `vignettes/simlevels.qmd`)
 
-## 0.2.0: tables and diagrams
+## 0.2.0: standardized models, missing data, and tables
 
 - [x] **apa7:** `apa_population()`: tables of population values, alone or beside estimates, and an `apa_parameters()` method for `ml_model` (2026-12-30)
-- [ ] **apa7, two gaps** (PKG-3, to fix in apa7): `apa_parameters()` warns that arguments of other packages' methods were ignored, so the options are in `apa_population()`; and other packages cannot supply a note, so `apa_note()` works only for tables with a `fit`
-- [ ] **ggdiagram:** draw an `ml_model`. *Blocked:* `ob_path_diagram()` stops at `level:` syntax. "Two-level lavaan models" is already in ggdiagram's priorities. It does draw `lmer()` fits with one grouping variable, which covers one outcome of a two-level model now.
-- [ ] More than two levels in diagrams (ggdiagram)
-
-## Later
-
-- [x] **Binary and count outcomes** with their own equations, which can also be predictors at their own level: `family` in `ml_model()` (MOD-11, 2026-12-31). With 200 schools, `glmer()` overestimates a large effect on a rare outcome a little (-3.14 for -3), but not with 1,000 schools (`dev/checks/recovery.R`)
-- [ ] True cluster means of binary and count variables, so that they can be predictors at a higher level (an error until then)
 - [x] `apa_population()` beside fits from `glmer()` and `glm()` (2026-12-31), on the scale of the link, as apa7's *B* is. A fit with another family or link is an error
-- [x] **Supplied values for predictors that have no equation**, such as times and treatment groups: `values` in `sim_multilevel()` (MOD-10, 2026-12-30). A function is called once per cluster of the level above, and once at the highest level, which suits both `time` and `intervention`
-- [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
-- [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE). The polynomials in `moments.R` may give these means
 - [x] Standardized coefficients (MOD-9) for models with fixed slopes: `standardized` in `ml_model()` (2026-12-31)
 - [x] Binary and count variables in standardized models, if they do not predict standardized variables (2026-12-31)
 - [x] Random slopes, products, and powers in standardized models (2026-12-31). Slopes keep the values that they are given, and intercepts are solved for so that means are 0
+- [x] **Evaluate** whether to add functions that make data missing completely at random (MCAR), at random (MAR), and not at random (MNAR), including dropout in longitudinal data (2026-12-31). None are needed: a binary variable in the model can say what is missing, with its own equation at any level (trial: `dev/checks/missing_trial.R`). `lmer()` recovered the population values with MCAR and MAR data, and was biased with MNAR data, as it should be. Dropout that depends on the previous score needs a few lines of R after simulating. `mice::ampute()` gives the same results for students in classes, but it has one strength of dependence (a log odds of 1 per *SD*), removes a class variable for only some students of a class, and needs the same occasions for everyone. simstudy's `defMiss()` has formulas and dropout, judging by its documentation; it was not tried
+- [x] Vignette on missing data (2026-12-31: `vignettes/missing-data.qmd`): MCAR, MAR, and MNAR as equations, a class variable missing for whole classes, and dropout
+- [x] `get_equations()`: names in subscripts, because superscripts looked like powers, and `numbered = TRUE` for models with one outcome (DESC-3, 2026-12-31)
+
+## Later
+
+- [ ] **apa7, two gaps** (PKG-3, to fix in apa7): `apa_parameters()` warns that arguments of other packages' methods were ignored, so the options are in `apa_population()`; and other packages cannot supply a note, so `apa_note()` works only for tables with a `fit`
+- [ ] **ggdiagram:** draw an `ml_model`. *Blocked:* `ob_path_diagram()` stops at `level:` syntax. "Two-level lavaan models" is already in ggdiagram's priorities. It does draw `lmer()` fits with one grouping variable, which covers one outcome of a two-level model now.
+- [ ] More than two levels in diagrams (ggdiagram)
+- [x] **Binary and count outcomes** with their own equations, which can also be predictors at their own level: `family` in `ml_model()` (MOD-11, 2026-12-31). With 200 schools, `glmer()` overestimates a large effect on a rare outcome a little (-3.14 for -3), but not with 1,000 schools (`dev/checks/recovery.R`)
+- [ ] True cluster means of binary and count variables, so that they can be predictors at a higher level (an error until then)
+- [x] **Supplied values for predictors that have no equation**, such as times and treatment groups: `values` in `sim_multilevel()` (MOD-10, 2026-12-30). A function is called once per cluster of the level above, and once at the highest level, which suits both `time` and `intervention`
+- [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
+- [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE). The polynomials in `moments.R` may give these means
 - [ ] Binary and count variables that predict standardized variables, which needs their variances
 - [ ] Non-normal residuals and ordinal outcomes
 - [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
 - [ ] Latent variables (`=~`)
 - [x] **Evaluate** whether to integrate with mirt, mirtverse, or both, so that item scores can be generated (2026-12-30). No integration is needed: `mirt::simdata()` takes simulated variables in its `Theta` argument (trial: `dev/checks/mirt_trial.R`). `vignette("item-scores")` shows the whole process. mirtverse is for analysis and reporting, judging by its description and function list, so it was not tried
 - [ ] Autocorrelated residuals for longitudinal data
-- [x] **Evaluate** whether to add functions that make data missing completely at random (MCAR), at random (MAR), and not at random (MNAR), including dropout in longitudinal data (2026-12-31). None are needed: a binary variable in the model can say what is missing, with its own equation at any level (trial: `dev/checks/missing_trial.R`). `lmer()` recovered the population values with MCAR and MAR data, and was biased with MNAR data, as it should be. Dropout that depends on the previous score needs a few lines of R after simulating. `mice::ampute()` gives the same results for students in classes, but it has one strength of dependence (a log odds of 1 per *SD*), removes a class variable for only some students of a class, and needs the same occasions for everyone. simstudy's `defMiss()` has formulas and dropout, judging by its documentation; it was not tried
-- [x] Vignette on missing data (2026-12-31: `vignettes/missing-data.qmd`): MCAR, MAR, and MNAR as equations, a class variable missing for whole classes, and dropout
 - [ ] Cross-classified and multiple-membership data. The nesting rule in ARCHITECTURE assumes that each unit has one parent, so this would be a real redesign
 
 ---

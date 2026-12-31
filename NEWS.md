@@ -1,4 +1,4 @@
-# simlevels (development version)
+# simlevels 0.2.0
 
 - `ml_model()` can make standardized models, in which every normal variable has a mean of 0 and a total variance of 1, with its new `standardized` argument. The residual variances and intercepts are solved for. Binary and count variables keep their own scale, and cannot predict standardized variables yet.
 - `get_equations()` puts the names of variables in subscripts, not superscripts, which looked like powers. With `numbered = TRUE`, it numbers the coefficients of a model with one outcome, as many textbooks do.
