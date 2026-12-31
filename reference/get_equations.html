@@ -48,7 +48,7 @@ with one combined equation for each variable.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_equations</span><span class="op">(</span><span class="va">m</span>, combined <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_equations</span><span class="op">(</span><span class="va">m</span>, combined <span class="op">=</span> <span class="cn">FALSE</span>, numbered <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -63,6 +63,12 @@ with one combined equation for each variable.</p>
 <dd><p>substitute the equations of random intercepts and slopes, so
 that each variable has one equation? Default is <code>FALSE</code>.</p></dd>
 
+
+<dt id="arg-numbered">numbered<a class="anchor" aria-label="anchor" href="#arg-numbered"></a></dt>
+<dd><p>number the coefficients of the outcome instead of naming
+them? Default is <code>FALSE</code>. The model must have only one outcome (see
+Details).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -72,11 +78,23 @@ that each variable has one equation? Default is <code>FALSE</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Units of the lowest level have the subscript <em>i</em>, and those of higher levels
 <em>j</em>, <em>k</em>, and so on. Random intercepts are <em>b</em>, random effects are <em>u</em>, and
-residuals are <em>e</em>, each with the name of its variable as a superscript. The true
+residuals are <em>e</em>, each with the name of its variable in the subscript, before
+the letters of the units. The true
 cluster mean of a variable is \(\mu\). A variable
 with no predictors or random effects has only its distribution. For a binary
 variable, \(\pi\) is the probability of 1, and for a count, \(\lambda\) is
 its mean.</p>
+<p><strong>Numbered coefficients.</strong> With <code>numbered = TRUE</code>, the random intercepts and
+slopes of the outcome are \(\beta_{0j}\), \(\beta_{1j}\), and so on, as in
+many textbooks, and their random effects are \(u_{0j}\), \(u_{1j}\), and so
+on. Slopes are numbered in the order of the outcome's equation. Fixed effects
+are shown as their values, so they have no numbers. With three levels, there
+are two numbers: \(\beta_{10k}\) is the intercept of the equation of
+\(\beta_{1jk}\), and \(\beta_{11k}\) is its first random slope.</p>
+<p>This is possible only if one variable has predictors, because the numbers do
+not say which outcome they belong to. If no variable has predictors, one
+variable must have a random intercept. Predictors with random intercepts of
+their own keep their names in the subscript.</p>
 <p>In a Quarto or R Markdown document, the equations are shown as math when the
 value is printed. To use them elsewhere, <code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code> gives the LaTeX as
 plain text, without <code>$$</code>.</p>
@@ -100,23 +118,35 @@ plain text, without <code>$$</code>.</p>
 <span class="r-in"><span><span class="fu">get_equations</span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \begin{aligned}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &amp;\textbf{Level 1: student} \\</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> \text{Reading}_{ij} &amp;= b_{j}^{\text{Reading}} + \text{s\_vocab}_{j} \, \text{Vocab}_{ij} + e_{ij}^{\text{Reading}} \\</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> e_{ij}^{\text{Reading}} &amp;\sim N(0, 2500) \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \text{Reading}_{ij} &amp;= b_{\text{Reading},j} + \text{s\_vocab}_{j} \, \text{Vocab}_{ij} + e_{\text{Reading},ij} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> e_{\text{Reading},ij} &amp;\sim N(0, 2500) \\</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \text{Vocab}_{ij} &amp;\sim N(0, 1) \\</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &amp;\textbf{Level 2: class} \\</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> b_{j}^{\text{Reading}} &amp;= 500 + 20\text{Consc}_{j} + u_{j}^{\text{Reading}} \\</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> \text{s\_vocab}_{j} &amp;= 30 - 4\text{Consc}_{j} + u_{j}^{\text{s\_vocab}} \\</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> \begin{bmatrix} u_{j}^{\text{Reading}} \\ u_{j}^{\text{s\_vocab}} \end{bmatrix} &amp;\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 &amp; -100 \\ -100 &amp; 100 \end{bmatrix}\right) \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> b_{\text{Reading},j} &amp;= 500 + 20\text{Consc}_{j} + u_{\text{Reading},j} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \text{s\_vocab}_{j} &amp;= 30 - 4\text{Consc}_{j} + u_{\text{s\_vocab},j} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \begin{bmatrix} u_{\text{Reading},j} \\ u_{\text{s\_vocab},j} \end{bmatrix} &amp;\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 &amp; -100 \\ -100 &amp; 100 \end{bmatrix}\right) \\</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \text{Consc}_{j} &amp;\sim N(0, 1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \end{aligned}</span>
 <span class="r-in"><span><span class="fu">get_equations</span><span class="op">(</span><span class="va">m</span>, combined <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \begin{aligned}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \text{Reading}_{ij} &amp;= 500 + 30\text{Vocab}_{ij} + 20\text{Consc}_{j} - 4\text{Vocab}_{ij} \, \text{Consc}_{j} \\</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &amp;\quad {} + u_{j}^{\text{Reading}} + u_{j}^{\text{s\_vocab}} \, \text{Vocab}_{ij} + e_{ij}^{\text{Reading}} \\</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> \begin{bmatrix} u_{j}^{\text{Reading}} \\ u_{j}^{\text{s\_vocab}} \end{bmatrix} &amp;\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 &amp; -100 \\ -100 &amp; 100 \end{bmatrix}\right) \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &amp;\quad {} + u_{\text{Reading},j} + u_{\text{s\_vocab},j} \, \text{Vocab}_{ij} + e_{\text{Reading},ij} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \begin{bmatrix} u_{\text{Reading},j} \\ u_{\text{s\_vocab},j} \end{bmatrix} &amp;\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 &amp; -100 \\ -100 &amp; 100 \end{bmatrix}\right) \\</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \text{Consc}_{j} &amp;\sim N(0, 1) \\</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> e_{ij}^{\text{Reading}} &amp;\sim N(0, 2500) \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> e_{\text{Reading},ij} &amp;\sim N(0, 2500) \\</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \text{Vocab}_{ij} &amp;\sim N(0, 1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \end{aligned}</span>
+<span class="r-in"><span><span class="fu">get_equations</span><span class="op">(</span><span class="va">m</span>, numbered <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \begin{aligned}</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &amp;\textbf{Level 1: student} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \text{Reading}_{ij} &amp;= \beta_{0j} + \beta_{1j} \, \text{Vocab}_{ij} + e_{ij} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> e_{ij} &amp;\sim N(0, 2500) \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \text{Vocab}_{ij} &amp;\sim N(0, 1) \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &amp;\textbf{Level 2: class} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \beta_{0j} &amp;= 500 + 20\text{Consc}_{j} + u_{0j} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \beta_{1j} &amp;= 30 - 4\text{Consc}_{j} + u_{1j} \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \begin{bmatrix} u_{0j} \\ u_{1j} \end{bmatrix} &amp;\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 &amp; -100 \\ -100 &amp; 100 \end{bmatrix}\right) \\</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> \text{Consc}_{j} &amp;\sim N(0, 1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> \end{aligned}</span>
 </code></pre></div>
     </div>

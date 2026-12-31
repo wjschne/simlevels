@@ -43,6 +43,8 @@
 <ul><li>
 <code><a href="../reference/ml_model.html">ml_model()</a></code> can make standardized models, in which every normal variable has a mean of 0 and a total variance of 1, with its new <code>standardized</code> argument. The residual variances and intercepts are solved for. Binary and count variables keep their own scale, and cannot predict standardized variables yet.</li>
 <li>
+<code><a href="../reference/get_equations.html">get_equations()</a></code> puts the names of variables in subscripts, not superscripts, which looked like powers. With <code>numbered = TRUE</code>, it numbers the coefficients of a model with one outcome, as many textbooks do.</li>
+<li>
 <code><a href="../reference/apa_population.html">apa_population()</a></code> puts population values beside the estimates of <code><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">lme4::glmer()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits. It stops if the fit and the model are on different scales, such as <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> with a binary outcome.</li>
 <li>
 <code><a href="../articles/missing-data.html">vignette("missing-data")</a></code> simulates data that are missing completely at random, at random, and not at random, including class variables and dropout.</li>

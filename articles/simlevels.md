@@ -85,13 +85,37 @@ get_equations(m)
 ``` math
 \begin{aligned}
 &\textbf{Level 1: student} \\
-\text{Reading}_{ij} &= b_{j}^{\text{Reading}} + \text{s\_vocab}_{j} \, \text{Vocab}_{ij} + e_{ij}^{\text{Reading}} \\
-e_{ij}^{\text{Reading}} &\sim N(0, 2500) \\
+\text{Reading}_{ij} &= b_{\text{Reading},j} + \text{s\_vocab}_{j} \, \text{Vocab}_{ij} + e_{\text{Reading},ij} \\
+e_{\text{Reading},ij} &\sim N(0, 2500) \\
 \text{Vocab}_{ij} &\sim N(0, 1) \\
 &\textbf{Level 2: class} \\
-b_{j}^{\text{Reading}} &= 500 + 20\text{Consc}_{j} + u_{j}^{\text{Reading}} \\
-\text{s\_vocab}_{j} &= 30 - 4\text{Consc}_{j} + u_{j}^{\text{s\_vocab}} \\
-\begin{bmatrix} u_{j}^{\text{Reading}} \\ u_{j}^{\text{s\_vocab}} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 & -100 \\ -100 & 100 \end{bmatrix}\right) \\
+b_{\text{Reading},j} &= 500 + 20\text{Consc}_{j} + u_{\text{Reading},j} \\
+\text{s\_vocab}_{j} &= 30 - 4\text{Consc}_{j} + u_{\text{s\_vocab},j} \\
+\begin{bmatrix} u_{\text{Reading},j} \\ u_{\text{s\_vocab},j} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 & -100 \\ -100 & 100 \end{bmatrix}\right) \\
+\text{Consc}_{j} &\sim N(0, 1)
+\end{aligned}
+```
+
+The name in a subscript says which variable a random intercept (*b*),
+random effect (*u*), or residual (*e*) belongs to. If a model has only
+one outcome, as this one does, its coefficients can be numbered instead,
+as in many textbooks:
+
+``` r
+
+get_equations(m, numbered = TRUE)
+```
+
+``` math
+\begin{aligned}
+&\textbf{Level 1: student} \\
+\text{Reading}_{ij} &= \beta_{0j} + \beta_{1j} \, \text{Vocab}_{ij} + e_{ij} \\
+e_{ij} &\sim N(0, 2500) \\
+\text{Vocab}_{ij} &\sim N(0, 1) \\
+&\textbf{Level 2: class} \\
+\beta_{0j} &= 500 + 20\text{Consc}_{j} + u_{0j} \\
+\beta_{1j} &= 30 - 4\text{Consc}_{j} + u_{1j} \\
+\begin{bmatrix} u_{0j} \\ u_{1j} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 & -100 \\ -100 & 100 \end{bmatrix}\right) \\
 \text{Consc}_{j} &\sim N(0, 1)
 \end{aligned}
 ```
@@ -225,10 +249,10 @@ get_equations(m, combined = TRUE)
 ``` math
 \begin{aligned}
 \text{Reading}_{ij} &= 500 + 30\text{Vocab}_{ij} + 20\text{Consc}_{j} - 4\text{Vocab}_{ij} \, \text{Consc}_{j} \\
-&\quad {} + u_{j}^{\text{Reading}} + u_{j}^{\text{s\_vocab}} \, \text{Vocab}_{ij} + e_{ij}^{\text{Reading}} \\
-\begin{bmatrix} u_{j}^{\text{Reading}} \\ u_{j}^{\text{s\_vocab}} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 & -100 \\ -100 & 100 \end{bmatrix}\right) \\
+&\quad {} + u_{\text{Reading},j} + u_{\text{s\_vocab},j} \, \text{Vocab}_{ij} + e_{\text{Reading},ij} \\
+\begin{bmatrix} u_{\text{Reading},j} \\ u_{\text{s\_vocab},j} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 625 & -100 \\ -100 & 100 \end{bmatrix}\right) \\
 \text{Consc}_{j} &\sim N(0, 1) \\
-e_{ij}^{\text{Reading}} &\sim N(0, 2500) \\
+e_{\text{Reading},ij} &\sim N(0, 2500) \\
 \text{Vocab}_{ij} &\sim N(0, 1)
 \end{aligned}
 ```
@@ -570,14 +594,14 @@ get_equations(m_dropout)
 ``` math
 \begin{aligned}
 &\textbf{Level 1: student} \\
-\text{Absences}_{ij} &\sim \text{Poisson}(\lambda_{ij}^{\text{Absences}}) \\
-\log(\lambda_{ij}^{\text{Absences}}) &= 1.5 - 0.3\text{GPA}_{ij} \\
-\text{Dropout}_{ij} &\sim \text{Bernoulli}(\pi_{ij}^{\text{Dropout}}) \\
-\text{logit}(\pi_{ij}^{\text{Dropout}}) &= b_{j}^{\text{Dropout}} + 0.5\text{Absences}_{ij} - 0.6\text{GPA}_{ij} \\
+\text{Absences}_{ij} &\sim \text{Poisson}(\lambda_{\text{Absences},ij}) \\
+\log(\lambda_{\text{Absences},ij}) &= 1.5 - 0.3\text{GPA}_{ij} \\
+\text{Dropout}_{ij} &\sim \text{Bernoulli}(\pi_{\text{Dropout},ij}) \\
+\text{logit}(\pi_{\text{Dropout},ij}) &= b_{\text{Dropout},j} + 0.5\text{Absences}_{ij} - 0.6\text{GPA}_{ij} \\
 \text{GPA}_{ij} &\sim N(0, 1) \\
 &\textbf{Level 2: school} \\
-b_{j}^{\text{Dropout}} &= -2 - \text{Program}_{j} + u_{j}^{\text{Dropout}} \\
-u_{j}^{\text{Dropout}} &\sim N(0, 1) \\
+b_{\text{Dropout},j} &= -2 - \text{Program}_{j} + u_{\text{Dropout},j} \\
+u_{\text{Dropout},j} &\sim N(0, 1) \\
 \text{Program}_{j} &\sim N(0, 1)
 \end{aligned}
 ```
