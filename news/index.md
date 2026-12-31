@@ -1,6 +1,8 @@
 # Changelog
 
-## simlevels 0.0.0.9000
+## simlevels 0.1.0
+
+First release.
 
 - [`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md)
   reads a multilevel path model in lavaan syntax and checks it.

@@ -755,4 +755,4 @@ way to see how large the bias is for a given design.
 ------------------------------------------------------------------------
 
 *Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and
-edited by \[name/title\], CEHD, Temple University.*
+edited by W. Joel Schneider, CEHD, Temple University.*

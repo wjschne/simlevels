@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Simulate Multilevel Data from Path Models">
-<meta name="description" content="Simulates multilevel data from a path model written as equations in lavaan syntax. Models can have any number of nested levels, predictors with equations of their own, random slopes, interactions within and across levels, and polynomials.">
-<meta property="og:description" content="Simulates multilevel data from a path model written as equations in lavaan syntax. Models can have any number of nested levels, predictors with equations of their own, random slopes, interactions within and across levels, and polynomials.">
+<meta name="description" content="Simulates multilevel data from a path model written as equations in lavaan syntax. Models can have any number of nested levels, predictors with equations of their own, random slopes, interactions within and across levels, polynomials, and binary and count variables.">
+<meta property="og:description" content="Simulates multilevel data from a path model written as equations in lavaan syntax. Models can have any number of nested levels, predictors with equations of their own, random slopes, interactions within and across levels, polynomials, and binary and count variables.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">simlevels</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,8 +52,95 @@
   </div>
 </nav><div class="container template-home">
 <div class="row">
-  <main id="main" class="col-md-9">
-Simulates multilevel data from a path model written as equations in 'lavaan' syntax. Models can have any number of nested levels, predictors with equations of their own, random slopes, interactions within and across levels, and polynomials.
+  <main id="main" class="col-md-9"><div class="section level1">
+<div class="page-header"><h1 id="simlevels">simlevels<a class="anchor" aria-label="anchor" href="#simlevels"></a>
+</h1></div>
+<!-- badges: start -->
+
+<p>The simlevels package simulates multilevel data, such as students in classes in schools, or occasions in people. Write the model as a set of equations, say how many units there are at each level, and get a data set in which the equations are true.</p>
+<ul>
+<li>
+<strong>Students</strong> can see what each part of a multilevel model does to data.</li>
+<li>
+<strong>Methodologists</strong> can simulate many data sets from one model.</li>
+</ul>
+<p>Models can have any number of nested levels, random slopes, interactions within and across levels, polynomials, predictors with their own equations, and binary and count variables.</p>
+<div class="section level2">
+<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+</h2>
+<p>Install simlevels from GitHub:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"wjschne/simlevels"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
+</h2>
+<p>Students’ vocabulary predicts their reading scores. In classes with more conscientious teachers, reading scores are higher and depend less on vocabulary. Each level has its own equations, in the syntax of the <a href="https://lavaan.ugent.be/" class="external-link">lavaan</a> package:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/wjschne/simlevels" class="external-link">simlevels</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
+<span><span class="st">level: student</span></span>
+<span><span class="st">  Reading ~ rv("s_vocab")*Vocab</span></span>
+<span><span class="st">  Reading ~~ 2500*Reading</span></span>
+<span><span class="st">  Vocab   ~~ 1*Vocab</span></span>
+<span><span class="st">level: class</span></span>
+<span><span class="st">  Reading ~ 500*1 + 20*Consc</span></span>
+<span><span class="st">  s_vocab ~ 30*1 + -4*Consc</span></span>
+<span><span class="st">  Consc   ~~ 1*Consc</span></span>
+<span><span class="st">  Reading ~~ 625*Reading</span></span>
+<span><span class="st">  s_vocab ~~ 100*s_vocab</span></span>
+<span><span class="st">  Reading ~~ cor(-.4)*s_vocab</span></span>
+<span><span class="st">'</span><span class="op">)</span></span></code></pre></div>
+<p>The slope of <code>Vocab</code> is random. It is named <code>s_vocab</code>, and it has its own equation at the class level.</p>
+<p>Simulate 100 classes of 25 students:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span><span class="va">m</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="fl">100</span>, student <span class="op">=</span> <span class="fl">25</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span></span>
+<span><span class="co">#&gt; # A tibble: 2,500 × 9</span></span>
+<span><span class="co">#&gt;    class Reading  Vocab Consc n_student s_vocab u_Reading_class u_s_vocab_class</span></span>
+<span><span class="co">#&gt;    &lt;int&gt;   &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;     &lt;int&gt;   &lt;dbl&gt;           &lt;dbl&gt;           &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt;  1     1    504.  0.963 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt;  2     1    544. -0.409 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt;  3     1    472. -0.785 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt;  4     1    485. -0.713 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt;  5     1    554.  0.668 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt;  6     1    652.  0.854 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt;  7     1    571.  1.11  -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt;  8     1    543. -0.318 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt;  9     1    488. -0.284 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt; 10     1    531.  0.187 -1.20        25    29.3            25.5           -5.47</span></span>
+<span><span class="co">#&gt; # ℹ 2,490 more rows</span></span>
+<span><span class="co">#&gt; # ℹ 1 more variable: e_Reading &lt;dbl&gt;</span></span></code></pre></div>
+<p>The data include the true slopes, random effects, and residuals, which real data never have.</p>
+<p><code><a href="reference/get_formula.html">get_formula()</a></code> writes the formula for lme4, and <code><a href="reference/get_parameters.html">get_parameters()</a></code> gets the population values to compare with the estimates:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="fu"><a href="reference/get_formula.html">get_formula</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"Reading"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_parameters.html">get_parameters</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"Reading"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  population <span class="op">=</span> <span class="va">p</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">p</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"fixed"</span><span class="op">]</span>,</span>
+<span>  estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;             population estimate</span></span>
+<span><span class="co">#&gt; (Intercept)        500    499.9</span></span>
+<span><span class="co">#&gt; Vocab               30     28.5</span></span>
+<span><span class="co">#&gt; Consc               20     23.9</span></span>
+<span><span class="co">#&gt; Vocab:Consc         -4     -5.6</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
+</h2>
+<ul>
+<li>
+<a href="https://wjschne.github.io/simlevels/articles/simlevels.html">Getting started</a>: cluster sizes that vary, path models, three levels, growth over time, binary and count outcomes, and simulation studies</li>
+<li>
+<a href="https://wjschne.github.io/simlevels/articles/item-scores.html">From item scores to multilevel models</a>: add measurement error by simulating the items of a test</li>
+</ul>
+<hr>
+<p><em>Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneider, CEHD, Temple University.</em></p>
+</div>
+</div>
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
@@ -85,7 +172,13 @@ Simulates multilevel data from a path model written as equations in 'lavaan' syn
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://lifecycle.r-lib.org/articles/stages.html#experimental" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a></li>
+<li><a href="https://github.com/wjschne/simlevels/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/wjschne/simlevels/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>

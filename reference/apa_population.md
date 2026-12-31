@@ -131,21 +131,22 @@ apa_population(m, "Reading", labels = c(Consc = "Conscientiousness"))
 #> 10   *r* (Constant, Vocab)    "  −.40"  
 #> 11  Residual                  " 50.00"  
 # Beside estimates
-d <- sim_multilevel(m, n = list(class = 40, student = 20))
+d <- sim_multilevel(m, n = list(class = 50, student = 10))
 fit <- lme4::lmer(get_formula(m, "Reading"), data = d)
+#> boundary (singular) fit: see help('isSingular')
 apa_population(m, fit = fit)
 #> # A tibble: 11 × 7
 #>    Variable                Population `*B*`    `*SE*` `*t*`    `*df*`  `*p*`  
 #>    <chr>                   <chr>      <chr>    <chr>  <chr>    <chr>   <chr>  
 #>  1 Fixed effects           ""         ""       ""     ""       ""      ""     
-#>  2  Constant               "500.00"   "502.37" "3.70" "135.84" "37.99" "<.001"
-#>  3  Vocab                  " 30.00"   " 31.14" "2.59" " 12.00" "36.05" "<.001"
-#>  4  Consc                  " 20.00"   " 24.60" "3.61" "  6.81" "38.02" "<.001"
-#>  5  Vocab × Consc          " −4.00"   " −5.32" "2.52" " −2.11" "35.26" " .04 "
+#>  2  Constant               "500.00"   "496.52" "4.62" "107.52" "47.88" "<.001"
+#>  3  Vocab                  " 30.00"   " 32.32" "2.79" " 11.60" "38.03" "<.001"
+#>  4  Consc                  " 20.00"   " 26.44" "4.64" "  5.70" "48.06" "<.001"
+#>  5  Vocab × Consc          " −4.00"   " −2.68" "2.65" " −1.01" "28.82" " .32 "
 #>  6 Random effects (*SD*)   ""         ""       ""     ""       ""      ""     
 #>  7  Class                  ""         ""       ""     ""       ""      ""     
-#>  8   Constant              " 25.00"   " 19.74" ""     ""       ""      ""     
-#>  9   Vocab                 " 10.00"   " 10.58" ""     ""       ""      ""     
-#> 10   *r* (Constant, Vocab) "  −.40"   "  −.51" ""     ""       ""      ""     
-#> 11  Residual               " 50.00"   " 50.23" ""     ""       ""      ""     
+#>  8   Constant              " 25.00"   " 26.99" ""     ""       ""      ""     
+#>  9   Vocab                 " 10.00"   "  7.74" ""     ""       ""      ""     
+#> 10   *r* (Constant, Vocab) "  −.40"   " −1.00" ""     ""       ""      ""     
+#> 11  Residual               " 50.00"   " 52.00" ""     ""       ""      ""     
 ```
