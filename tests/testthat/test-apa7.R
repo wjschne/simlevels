@@ -13,7 +13,10 @@ test_that("the table of a model has every value, on the SD scale", {
   expect_equal(value_of(d, "*r* (Reading, Vocab slope)"), "-.40")
   expect_equal(value_of(d, "Vocab"), "random")
   expect_equal(apa7::apa_parameters(m), d)
-  expect_snapshot(as.data.frame(apa_population(quiet(example_models$three_levels))))
+  # apa7 pads numbers by the width of a font, which differs across computers
+  three <- as.data.frame(apa_population(quiet(example_models$three_levels)))
+  three$Population <- gsub("[\u2007\u2008\u200a]", "", three$Population)
+  expect_snapshot(three)
 })
 
 test_that("the table of an outcome has the mixed model", {
