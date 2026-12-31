@@ -2,7 +2,7 @@
 
 The rules simlevels follows. Each has an ID (e.g., MOD-2) that commits, NEWS entries, and reviews can refer to. Where a rule is not given here, follow simstandard's `dev/CONVENTIONS.md` (documentation, tests, code, NEWS). [`ARCHITECTURE.md`](ARCHITECTURE.md) says how the package works.
 
-Rules marked *Prototype* were tested in the prototype. `ml_model()` and `sim_multilevel()` are built and follow the rules below.
+Rules marked *Prototype* were tested in a two-level prototype, which the package replaced (deleted 2026-12-30; it is in the git history up to `78fc5c5`). `ml_model()` and `sim_multilevel()` are built and follow the rules below.
 
 ## Arguments
 

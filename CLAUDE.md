@@ -19,4 +19,3 @@ given there follow `../simstandard/dev/CONVENTIONS.md`.
 - `dev/ARCHITECTURE.md`: how model text becomes data.
 - `dev/priorities.md`: decisions, roadmap, and backlog.
 - `dev/examples.md`: worked examples, written before the code.
-- `dev/prototype/`: the two-level prototype that the package replaces.

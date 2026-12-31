@@ -83,4 +83,4 @@ Sizes are made from the top down. A function in `n` receives the number of paren
 
 ---
 
-*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneier, CEHD, Temple University.*
+*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneider, CEHD, Temple University.*
