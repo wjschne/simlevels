@@ -1,6 +1,6 @@
 # Changelog
 
-## simlevels (development version)
+## simlevels 0.2.0
 
 - [`ml_model()`](https://wjschne.github.io/simlevels/reference/ml_model.md)
   can make standardized models, in which every normal variable has a

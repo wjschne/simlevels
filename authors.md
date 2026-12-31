@@ -11,13 +11,13 @@ Source:
 [`DESCRIPTION`](https://github.com/wjschne/simlevels/blob/main/DESCRIPTION)
 
 Schneider W (2026). *simlevels: Simulate Multilevel Data from Path
-Models*. R package version 0.1.0.9000,
+Models*. R package version 0.2.0,
 <https://github.com/wjschne/simlevels>.
 
     @Manual{,
       title = {simlevels: Simulate Multilevel Data from Path Models},
       author = {W. Joel Schneider},
       year = {2026},
-      note = {R package version 0.1.0.9000},
+      note = {R package version 0.2.0},
       url = {https://github.com/wjschne/simlevels},
     }
