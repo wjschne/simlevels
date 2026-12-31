@@ -97,7 +97,7 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 
 **DESC-4: Tables show *SD*s and correlations**, as apa7 does, although models and `get_parameters()` have variances and covariances. Slopes are labeled by their predictors (*Vocab slope*). Population values are put beside estimates only if the family and link of the fit are those of the model, because otherwise they would have different scales.
 
-**DESC-3: LaTeX notation:** subscripts *i*, *j*, *k*... from the lowest level; random intercepts *b*, random effects *u*, residuals *e*, and true cluster means *mu*, with the variable's name as a superscript. Combined equations with more than five terms have the random effects and residual on a second line.
+**DESC-3: LaTeX notation:** subscripts *i*, *j*, *k*... from the lowest level; random intercepts *b*, random effects *u*, residuals *e*, and true cluster means *mu*, with the variable's name in the subscript before the letters. Superscripts are only powers. With `numbered = TRUE`, the outcome's coefficients are *beta* and its random effects *u*, with a number for each level above the outcome's: 0 for an intercept, and 1, 2, ... for the random slopes of an equation. That needs one outcome, because numbers do not say whose they are. Combined equations with more than five terms have the random effects and residual on a second line.
 
 ## Working with other packages
 

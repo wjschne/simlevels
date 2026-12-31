@@ -26,15 +26,15 @@
     Output
       \begin{aligned}
       &\textbf{Level 1: student} \\
-      \text{Absences}_{ij} &\sim \text{Poisson}(\lambda_{ij}^{\text{Absences}}) \\
-      \lambda_{ij}^{\text{Absences}} &= 5 - 0.9\text{GPA}_{ij} \\
-      \text{Dropout}_{ij} &\sim \text{Bernoulli}(\pi_{ij}^{\text{Dropout}}) \\
-      \text{logit}(\pi_{ij}^{\text{Dropout}}) &= b_{j}^{\text{Dropout}} + \text{s}_{j} \, \text{Absences}_{ij} - 0.6\text{GPA}_{ij} \\
+      \text{Absences}_{ij} &\sim \text{Poisson}(\lambda_{\text{Absences},ij}) \\
+      \lambda_{\text{Absences},ij} &= 5 - 0.9\text{GPA}_{ij} \\
+      \text{Dropout}_{ij} &\sim \text{Bernoulli}(\pi_{\text{Dropout},ij}) \\
+      \text{logit}(\pi_{\text{Dropout},ij}) &= b_{\text{Dropout},j} + \text{s}_{j} \, \text{Absences}_{ij} - 0.6\text{GPA}_{ij} \\
       \text{GPA}_{ij} &\sim N(0, 1) \\
       &\textbf{Level 2: school} \\
-      b_{j}^{\text{Dropout}} &= -4 - \text{Group}_{j} + u_{j}^{\text{Dropout}} \\
-      \text{s}_{j} &= 0.7 + u_{j}^{\text{s}} \\
-      \begin{bmatrix} u_{j}^{\text{Dropout}} \\ u_{j}^{\text{s}} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 4 & 0.1897367 \\ 0.1897367 & 0.1 \end{bmatrix}\right) \\
+      b_{\text{Dropout},j} &= -4 - \text{Group}_{j} + u_{\text{Dropout},j} \\
+      \text{s}_{j} &= 0.7 + u_{\text{s},j} \\
+      \begin{bmatrix} u_{\text{Dropout},j} \\ u_{\text{s},j} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 4 & 0.1897367 \\ 0.1897367 & 0.1 \end{bmatrix}\right) \\
       \text{Group}_{j} &\sim N(0, 1)
       \end{aligned}
 
@@ -44,12 +44,12 @@
       print(get_equations(m, combined = TRUE))
     Output
       \begin{aligned}
-      \text{Absences}_{ij} &\sim \text{Poisson}(\lambda_{ij}^{\text{Absences}}) \\
-      \lambda_{ij}^{\text{Absences}} &= 5 - 0.9\text{GPA}_{ij} \\
-      \text{Dropout}_{ij} &\sim \text{Bernoulli}(\pi_{ij}^{\text{Dropout}}) \\
-      \text{logit}(\pi_{ij}^{\text{Dropout}}) &= -4 + 0.7\text{Absences}_{ij} - 0.6\text{GPA}_{ij} - \text{Group}_{j} \\
-      &\quad {} + u_{j}^{\text{Dropout}} + u_{j}^{\text{s}} \, \text{Absences}_{ij} \\
-      \begin{bmatrix} u_{j}^{\text{Dropout}} \\ u_{j}^{\text{s}} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 4 & 0.1897367 \\ 0.1897367 & 0.1 \end{bmatrix}\right) \\
+      \text{Absences}_{ij} &\sim \text{Poisson}(\lambda_{\text{Absences},ij}) \\
+      \lambda_{\text{Absences},ij} &= 5 - 0.9\text{GPA}_{ij} \\
+      \text{Dropout}_{ij} &\sim \text{Bernoulli}(\pi_{\text{Dropout},ij}) \\
+      \text{logit}(\pi_{\text{Dropout},ij}) &= -4 + 0.7\text{Absences}_{ij} - 0.6\text{GPA}_{ij} - \text{Group}_{j} \\
+      &\quad {} + u_{\text{Dropout},j} + u_{\text{s},j} \, \text{Absences}_{ij} \\
+      \begin{bmatrix} u_{\text{Dropout},j} \\ u_{\text{s},j} \end{bmatrix} &\sim N\left(\begin{bmatrix} 0 \\ 0 \end{bmatrix}, \begin{bmatrix} 4 & 0.1897367 \\ 0.1897367 & 0.1 \end{bmatrix}\right) \\
       \text{Group}_{j} &\sim N(0, 1) \\
       \text{GPA}_{ij} &\sim N(0, 1)
       \end{aligned}

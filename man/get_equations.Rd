@@ -4,13 +4,17 @@
 \alias{get_equations}
 \title{Get the equations of a model in LaTeX}
 \usage{
-get_equations(m, combined = FALSE)
+get_equations(m, combined = FALSE, numbered = FALSE)
 }
 \arguments{
 \item{m}{model syntax or an \code{\link[=ml_model]{ml_model()}}}
 
 \item{combined}{substitute the equations of random intercepts and slopes, so
 that each variable has one equation? Default is \code{FALSE}.}
+
+\item{numbered}{number the coefficients of the outcome instead of naming
+them? Default is \code{FALSE}. The model must have only one outcome (see
+Details).}
 }
 \value{
 A string of class \code{ml_equations}
@@ -22,11 +26,25 @@ with one combined equation for each variable.
 \details{
 Units of the lowest level have the subscript \emph{i}, and those of higher levels
 \emph{j}, \emph{k}, and so on. Random intercepts are \emph{b}, random effects are \emph{u}, and
-residuals are \emph{e}, each with the name of its variable as a superscript. The true
+residuals are \emph{e}, each with the name of its variable in the subscript, before
+the letters of the units. The true
 cluster mean of a variable is \eqn{\mu}. A variable
 with no predictors or random effects has only its distribution. For a binary
 variable, \eqn{\pi} is the probability of 1, and for a count, \eqn{\lambda} is
 its mean.
+
+\strong{Numbered coefficients.} With \code{numbered = TRUE}, the random intercepts and
+slopes of the outcome are \eqn{\beta_{0j}}, \eqn{\beta_{1j}}, and so on, as in
+many textbooks, and their random effects are \eqn{u_{0j}}, \eqn{u_{1j}}, and so
+on. Slopes are numbered in the order of the outcome's equation. Fixed effects
+are shown as their values, so they have no numbers. With three levels, there
+are two numbers: \eqn{\beta_{10k}} is the intercept of the equation of
+\eqn{\beta_{1jk}}, and \eqn{\beta_{11k}} is its first random slope.
+
+This is possible only if one variable has predictors, because the numbers do
+not say which outcome they belong to. If no variable has predictors, one
+variable must have a random intercept. Predictors with random intercepts of
+their own keep their names in the subscript.
 
 In a Quarto or R Markdown document, the equations are shown as math when the
 value is printed. To use them elsewhere, \code{as.character()} gives the LaTeX as
@@ -48,4 +66,5 @@ m <- ml_model('
 ')
 get_equations(m)
 get_equations(m, combined = TRUE)
+get_equations(m, numbered = TRUE)
 }

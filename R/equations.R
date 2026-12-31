@@ -8,11 +8,25 @@
 #' @details
 #' Units of the lowest level have the subscript *i*, and those of higher levels
 #' *j*, *k*, and so on. Random intercepts are *b*, random effects are *u*, and
-#' residuals are *e*, each with the name of its variable as a superscript. The true
+#' residuals are *e*, each with the name of its variable in the subscript, before
+#' the letters of the units. The true
 #' cluster mean of a variable is \eqn{\mu}. A variable
 #' with no predictors or random effects has only its distribution. For a binary
 #' variable, \eqn{\pi} is the probability of 1, and for a count, \eqn{\lambda} is
 #' its mean.
+#'
+#' **Numbered coefficients.** With `numbered = TRUE`, the random intercepts and
+#' slopes of the outcome are \eqn{\beta_{0j}}, \eqn{\beta_{1j}}, and so on, as in
+#' many textbooks, and their random effects are \eqn{u_{0j}}, \eqn{u_{1j}}, and so
+#' on. Slopes are numbered in the order of the outcome's equation. Fixed effects
+#' are shown as their values, so they have no numbers. With three levels, there
+#' are two numbers: \eqn{\beta_{10k}} is the intercept of the equation of
+#' \eqn{\beta_{1jk}}, and \eqn{\beta_{11k}} is its first random slope.
+#'
+#' This is possible only if one variable has predictors, because the numbers do
+#' not say which outcome they belong to. If no variable has predictors, one
+#' variable must have a random intercept. Predictors with random intercepts of
+#' their own keep their names in the subscript.
 #'
 #' In a Quarto or R Markdown document, the equations are shown as math when the
 #' value is printed. To use them elsewhere, `as.character()` gives the LaTeX as
@@ -21,6 +35,9 @@
 #' @inheritParams get_formula
 #' @param combined substitute the equations of random intercepts and slopes, so
 #'   that each variable has one equation? Default is `FALSE`.
+#' @param numbered number the coefficients of the outcome instead of naming
+#'   them? Default is `FALSE`. The model must have only one outcome (see
+#'   Details).
 #'
 #' @returns A string of class `ml_equations`
 #' @export
@@ -41,10 +58,12 @@
 #' ')
 #' get_equations(m)
 #' get_equations(m, combined = TRUE)
-get_equations <- function(m, combined = FALSE) {
+#' get_equations(m, numbered = TRUE)
+get_equations <- function(m, combined = FALSE, numbered = FALSE) {
   m <- ml_model(m)
   if (!is_switch(combined)) stop_model("`combined` must be TRUE or FALSE.")
-  notation <- make_notation(m)
+  if (!is_switch(numbered)) stop_model("`numbered` must be TRUE or FALSE.")
+  notation <- make_notation(m, numbered)
   lines <- if (combined) combined_equations(m, notation) else level_equations(m, notation)
   structure(
     paste0("\\begin{aligned}\n", paste0(lines, collapse = " \\\\\n"), "\n\\end{aligned}"),
@@ -121,7 +140,7 @@ combined_equations <- function(m, notation) {
 
 # Notation ----
 
-make_notation <- function(m) {
+make_notation <- function(m, numbered = FALSE) {
   top <- length(m$levels)
   home <- home_levels(m)
   quantities <- m$variables[m$variables$type != "size", ]
@@ -142,20 +161,30 @@ make_notation <- function(m) {
     paste(letters[l:top], collapse = "")
   }
   text <- \(q) paste0("\\text{", latex_text(q), "}")
-  sub <- \(symbol, q, l) paste0(symbol, "_{", index(l), "}^{", text(q), "}")
+  # A name in the subscript says whose symbol it is. A superscript would look
+  # like a power.
+  sub <- \(symbol, q, l) paste0(symbol, "_{", text(q), ",", index(l), "}")
   # A variable with nothing but a residual is its own residual
   own <- function(q) {
     !q %in% quantities$name[is_slope] && !any(m$terms$outcome == q) && !length(above(q, home[[q]])) &&
       m$cov[[home[[q]]]][q, q] > 0
   }
-  value <- \(q, l) if (l == base[[q]]) paste0(text(q), "_{", index(l), "}") else sub("b", q, l)
+  digits <- if (numbered) coefficient_digits(m, quantities$name[!is_slope & !vapply(quantities$name, own, NA)])
+  # Symbols of the numbered outcome and its slopes, which have no digits at the
+  # level where the outcome belongs
+  number <- \(symbol, q, l) paste0(symbol, "_{", digits(q, l), index(l), "}")
+  is_numbered <- \(q) numbered && !is.null(digits(q, base[[q]]))
+  value <- function(q, l) {
+    if (is_numbered(q) && nzchar(digits(q, l))) return(number("\\beta", q, l))
+    if (l == base[[q]]) paste0(text(q), "_{", index(l), "}") else sub("b", q, l)
+  }
   # The left side of an equation. That of a binary or count variable is about
   # its expected value, and follows its distribution.
   left <- function(q, l) {
     f <- m$family[m$family$name == q, ]
     if (!nrow(f) || l > base[[q]]) return(value(q, l))
     is_binary <- f$family == "binomial"
-    mean <- sub(if (is_binary) "\\pi" else "\\lambda", q, l)
+    mean <- (if (is_numbered(q)) number else sub)(if (is_binary) "\\pi" else "\\lambda", q, l)
     linked <- switch(
       f$link,
       identity = mean,
@@ -179,13 +208,47 @@ make_notation <- function(m) {
     },
     residual = function(q, l) {
       if (own(q)) return(value(q, l))
-      sub(if (l == home[[q]] && !q %in% quantities$name[is_slope]) "e" else "u", q, l)
+      (if (is_numbered(q)) number else sub)(if (l == home[[q]] && !q %in% quantities$name[is_slope]) "e" else "u", q, l)
     },
     here = lapply(seq_len(top), function(l) {
       q <- quantities$name
       q[vapply(q, \(x) if (l == base[[x]]) TRUE else l > base[[x]] && has(x, l), NA)]
     })
   )
+}
+
+# A function that gives the numbers of a coefficient at a level, such as "0" for
+# the random intercept of the outcome, or NULL for other quantities. Each level
+# above that of the outcome adds a number: 0 for the intercept of an equation,
+# and 1, 2, ... for its random slopes.
+coefficient_digits <- function(m, composite) {
+  home <- home_levels(m)
+  has_predictors <- unique(m$terms$outcome[lengths(m$terms$vars) > 0])
+  outcome <- intersect(m$variables$name[m$variables$type == "variable"], has_predictors)
+  if (!length(outcome)) outcome <- composite
+  if (length(outcome) != 1) {
+    stop_model(
+      "`numbered = TRUE` needs a model with one outcome, but ",
+      if (length(outcome)) paste0("this one has ", length(outcome), ": ", paste(outcome, collapse = ", ")) else "this one has none",
+      "."
+    )
+  }
+  # Digits of each quantity at the lowest level where it can have an equation
+  first <- stats::setNames(list(""), outcome)
+  digits <- function(q, l) if (!is.null(first[[q]])) paste0(first[[q]], strrep("0", l - home[[q]]))
+  todo <- outcome
+  while (length(todo)) {
+    q <- todo[1]
+    todo <- todo[-1]
+    for (l in home[[q]]:length(m$levels)) {
+      slopes <- unique(m$terms$slope[m$terms$outcome == q & m$terms$level == m$levels[l] & nzchar(m$terms$slope)])
+      for (s in setdiff(slopes, names(first))) {
+        first[[s]] <- paste0(digits(q, l), match(s, slopes))
+        todo <- c(todo, s)
+      }
+    }
+  }
+  digits
 }
 
 # Distributions of the residuals at a level, together if they are correlated

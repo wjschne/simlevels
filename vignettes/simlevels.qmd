@@ -92,6 +92,13 @@ To see the whole model in mathematical notation, use `get_equations()`:
 get_equations(m)
 ```
 
+The name in a subscript says which variable a random intercept (*b*), random effect (*u*), or residual (*e*) belongs to. If a model has only one outcome, as this one does, its coefficients can be numbered instead, as in many textbooks:
+
+```{r}
+#| label: equations-numbered
+get_equations(m, numbered = TRUE)
+```
+
 # Simulate data
 
 The `n` argument has one entry for each level. For the highest level, it is the number of units. For lower levels, it is the number of units in each cluster.
