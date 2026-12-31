@@ -55,7 +55,7 @@ None.
 
 ## Later
 
-- [ ] **Supplied values for predictors that have no equation**, such as `time` (0, 1, 2, ...) and a 0/1 `intervention`, which are always normal now. Do this first: nearly every longitudinal or treatment study needs it, and without it, users must rewrite the outcome equation by hand after simulating. Sketch: `values = list(time = \(k) seq_len(k) - 1, intervention = \(k) rbinom(k, 1, .5))`, like the functions in `n`. To decide: whether a function is called once per cluster (needed for `time`) or once for the whole level (natural for `intervention`). Test case: the growth model in the course script `simulate_longitudinal.R`
+- [x] **Supplied values for predictors that have no equation**, such as times and treatment groups: `values` in `sim_multilevel()` (MOD-10, 2026-12-30). A function is called once per cluster of the level above, and once at the highest level, which suits both `time` and `intervention`
 - [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
 - [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE)
 - [ ] Standardized coefficients (MOD-9), for models with fixed slopes first. Prototype: `dev/checks/standardized.R`. Random slopes look possible later: with a slope independent of its predictor, a formula matched the simulated variance

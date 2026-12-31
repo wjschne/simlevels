@@ -1,6 +1,6 @@
 # Do mixed models recover the parameters that data were simulated from?
 # Not run by the tests (TEST-2). Usage, from the package folder:
-#   Rscript dev/checks/recovery.R <two|three> <data sets> <seed> [file to save estimates]
+#   Rscript dev/checks/recovery.R <two|three|growth> <data sets> <seed> [file to save estimates]
 # Then compare the means of the estimates with the population values.
 args <- commandArgs(TRUE)
 suppressMessages({
@@ -37,13 +37,28 @@ designs <- list(
     m = example_models$three_levels,
     n = list(school = 100, class = \(k) stats::rpois(k, 6), student = \(k) sample(5:20, k, TRUE)),
     outcomes = "Skill"
+  ),
+  # Supplied times and treatment, as in a course script that this replaces
+  growth = list(
+    m = '
+level: occasion
+  Vocabulary ~ rv("s_time")*time + -1*time:time
+  Vocabulary ~~ 9*Vocabulary
+level: person
+  Vocabulary ~ 50*1 + 0*intervention
+  s_time     ~ 10*1 + 10*intervention
+  Vocabulary ~~ 900*Vocabulary + cor(.2)*s_time
+  s_time     ~~ 2.25*s_time',
+    n = list(person = 200, occasion = 6),
+    values = list(time = 0:5, intervention = \(k) stats::rbinom(k, 1, .5)),
+    outcomes = "Vocabulary"
   )
 )
 design <- designs[[args[1]]]
 set.seed(as.integer(args[3]))
 m <- suppressMessages(ml_model(design$m))
 true <- unlist(lapply(design$outcomes, \(o) get_parameters(m, o)$value))
-d <- suppressMessages(sim_multilevel(m, design$n, reps = as.integer(args[2]), errors = FALSE))
+d <- suppressMessages(sim_multilevel(m, design$n, design$values, reps = as.integer(args[2]), errors = FALSE))
 fit_all <- \(d) suppressWarnings(suppressMessages(unlist(lapply(design$outcomes, estimates, d = d))))
 x <- do.call(rbind, lapply(split(d, d$rep), fit_all))
 if (length(args) > 3) saveRDS(list(x = x, true = true), args[4])

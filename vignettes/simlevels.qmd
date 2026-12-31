@@ -306,6 +306,45 @@ sim_multilevel(
 get_formula(m3, "Skill")
 ```
 
+# Growth over time
+
+In a longitudinal study, occasions are nested in people. Some predictors in such a study are not random draws from a normal distribution. The researcher decides when to measure people and who gets the treatment. Use the `values` argument for variables like these.
+
+In this model, scores grow by about 2 points per occasion, and by 3 more in the treatment group:
+
+```{r}
+#| label: growth
+m_growth <- ml_model('
+level: occasion
+  Score ~ rv("s_time")*time
+  Score ~~ 9*Score
+level: person
+  Score  ~ 50*1
+  s_time ~ 2*1 + 3*treatment
+  Score  ~~ 25*Score
+  s_time ~~ 1*s_time
+')
+d_growth <- sim_multilevel(
+  m_growth,
+  n = list(person = 100, occasion = 5),
+  values = list(
+    time = 0:4,
+    treatment = \(k) rbinom(k, size = 1, prob = .5)
+  ),
+  errors = FALSE
+)
+d_growth
+```
+
+The model does not say anything about `time` and `treatment` except their effects. `ml_model()` cannot know that their values will be supplied, so its message lists a variance for each. `sim_multilevel()` does not use those variances.
+
+An entry in `values` can be
+
+- a vector with the values in every cluster, such as `0:4`, if the clusters all have that size
+- a function that is given the number of units in a cluster and returns a value for each
+
+If people have different numbers of occasions, use a function for the times: `time = \(k) seq_len(k) - 1`. The function is called once for each person. A variable at the highest level, such as `treatment`, has no clusters above it, so its function is called once, for all of the people.
+
 # Many data sets
 
 For a simulation study, use `reps`. All the data sets are in one tibble, and the `rep` column tells them apart. IDs start over in each data set, so fit the model to one `rep` at a time.

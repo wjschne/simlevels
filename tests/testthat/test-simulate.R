@@ -1,4 +1,3 @@
-sim <- function(...) no_singular(suppressMessages(sim_multilevel(...)))
 constant_within <- function(x, id) all(tapply(x, id, \(v) length(unique(v))) == 1)
 
 test_that("a two-level path model equals its equations", {

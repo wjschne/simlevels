@@ -55,3 +55,4 @@ level: school
   s_prac    ~~ 0.5*s_prac
 '
 )
+sim <- function(...) no_singular(suppressMessages(sim_multilevel(...)))

@@ -68,6 +68,13 @@
 #' ')
 ml_model <- function(m) {
   if (inherits(m, "ml_model")) return(m)
+  m <- read_model(m)
+  announce_assumed(m$assumed)
+  m
+}
+
+# ml_model() without the message
+read_model <- function(m) {
   if (!is.character(m) || length(m) != 1 || is.na(m) || !nzchar(trimws(m))) {
     stop_model("`m` must be model syntax in a single string.")
   }
@@ -85,7 +92,7 @@ ml_model <- function(m) {
   paths$level <- levels[paths$level]
   names(paths)[2] <- "outcome"
   variables$level <- levels[variables$level]
-  out <- structure(
+  structure(
     list(
       levels = levels,
       variables = tibble::as_tibble(variables),
@@ -96,10 +103,12 @@ ml_model <- function(m) {
     ),
     class = "ml_model"
   )
+}
+
+announce_assumed <- function(assumed) {
   if (nrow(assumed)) {
     message("Variances not specified, so assumed:\n", paste0("  ", format_assumed(assumed), collapse = "\n"))
   }
-  out
 }
 
 format_assumed <- function(assumed) {
@@ -281,6 +290,11 @@ check_loops <- function(terms, variables, levels) {
   for (i in seq_len(nrow(variables))) {
     visit(variables$name[i], variables$level[i], "value", character())
   }
+}
+
+# Nothing is known about the mean of supplied values but the values themselves
+stop_supplied_mean <- function(name, level) {
+  stop_model("The model needs the true ", level, " mean of `", name, "`, which is not known because its values are supplied.")
 }
 
 stop_mean <- function(name, level, term, is_size) {

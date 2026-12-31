@@ -4,13 +4,24 @@
 \alias{sim_multilevel}
 \title{Simulate multilevel data}
 \usage{
-sim_multilevel(m, n, reps = 1, errors = TRUE, center = FALSE, min_size = 1)
+sim_multilevel(
+  m,
+  n,
+  values = NULL,
+  reps = 1,
+  errors = TRUE,
+  center = FALSE,
+  min_size = 1
+)
 }
 \arguments{
 \item{m}{model syntax or an \code{\link[=ml_model]{ml_model()}}. To simulate from one model
 repeatedly, make the \code{ml_model()} first, so that it is checked only once.}
 
 \item{n}{list of sizes, named by level (see Details)}
+
+\item{values}{list of values for variables that have no equation, named by
+variable (see Details). Default is \code{NULL}: all are normal.}
 
 \item{reps}{number of data sets. Default is \code{1}.}
 
@@ -55,6 +66,22 @@ each, such as \verb{\\(k) rpois(k, 28)}
 Sizes are rounded, and those below \code{min_size} are raised to it, with a
 message.
 
+\strong{Supplied values.} Variables without an equation are normal unless \code{values}
+has an entry for them, such as times or treatment groups. An entry is
+\itemize{
+\item a function that is given the number of units in a cluster and returns a
+value for each, such as \verb{\\(k) seq_len(k) - 1} for times 0, 1, 2, and so
+on. It is called once for each cluster of the level above. For a variable
+at the highest level, it is called once, with the number of units there.
+\item a vector with the values of the units in every cluster, such as \code{0:5}, if
+all clusters have that size. For a variable at the highest level, it has
+one value for each unit.
+}
+
+Values must be numbers. A variable with supplied values cannot have a
+variance, covariance, or equation in the model. It cannot be a predictor at
+a level above its own, because its true cluster means are not known.
+
 \strong{Predictors from lower levels.} When a variable of a lower level predicts
 something at a higher level, the predictor is its true (expected) cluster
 mean, not the mean of the units that were simulated. By default, a variable
@@ -62,7 +89,7 @@ also predicts as a raw score at its own level, so that its effect at a
 higher level is a \emph{contextual} effect: what the cluster mean adds to the
 effect of the unit's own score. With \code{center = TRUE}, predictors are
 centered on their true cluster means in the next level up (except cluster
-sizes), so that the effect at a higher level is the \emph{between-cluster}
+sizes and supplied values), so that the effect at a higher level is the \emph{between-cluster}
 effect.
 
 \strong{Singular fits.} A mixed model has a singular fit if an estimated variance
@@ -98,6 +125,23 @@ sim_multilevel(m, n = list(class = 20, student = 25))
 
 # Random class sizes
 sim_multilevel(m, n = list(class = 20, student = \(k) rpois(k, 25)))
+
+# Growth over 5 occasions, with half of the people in a treatment group
+growth <- ml_model('
+  level: occasion
+    Score ~ rv("s_time")*time
+    Score ~~ 9*Score
+  level: person
+    Score ~ 50*1
+    s_time ~ 2*1 + 3*treatment
+    Score ~~ 25*Score
+    s_time ~~ 1*s_time
+')
+sim_multilevel(
+  growth,
+  n = list(person = 40, occasion = 5),
+  values = list(time = 0:4, treatment = rep(0:1, 20))
+)
 
 # Three data sets
 sim_multilevel(m, n = list(class = 20, student = 25), reps = 3, errors = FALSE)

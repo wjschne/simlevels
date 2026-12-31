@@ -1,6 +1,6 @@
 # simlevels architecture
 
-How model text becomes data. Built so far: `parse.R`, `model.R`, `sizes.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
+How model text becomes data. Built so far: `parse.R`, `model.R`, `sizes.R`, `values.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
 
 ## The shape of it
 
@@ -73,6 +73,7 @@ Sizes are made from the top down. A function in `n` receives the number of paren
 | `parse.R` | Text to tables. The only file that calls lavaan |
 | `model.R` | `ml_model()`, checks (including `check_loops()`, which follows quantities in the order the simulation will), print method |
 | `sizes.R` | `n` to nested IDs |
+| `values.R` | Supplied values: checks, and one value for each unit. In `sim_once()`, they take the place of the rule |
 | `simulate.R` | `sim_multilevel()` and the rule above |
 | `singular.R` | `warn_singular()`: the chance of a singular fit, from the model and one data set. Uses `expand_outcome()` |
 | `describe.R` | `get_formula()` and `get_parameters()`. `expand_outcome()` substitutes the equations of slopes into those of an outcome |

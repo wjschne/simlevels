@@ -19,6 +19,21 @@
 #' Sizes are rounded, and those below `min_size` are raised to it, with a
 #' message.
 #'
+#' **Supplied values.** Variables without an equation are normal unless `values`
+#' has an entry for them, such as times or treatment groups. An entry is
+#'
+#' * a function that is given the number of units in a cluster and returns a
+#'   value for each, such as `\(k) seq_len(k) - 1` for times 0, 1, 2, and so
+#'   on. It is called once for each cluster of the level above. For a variable
+#'   at the highest level, it is called once, with the number of units there.
+#' * a vector with the values of the units in every cluster, such as `0:5`, if
+#'   all clusters have that size. For a variable at the highest level, it has
+#'   one value for each unit.
+#'
+#' Values must be numbers. A variable with supplied values cannot have a
+#' variance, covariance, or equation in the model. It cannot be a predictor at
+#' a level above its own, because its true cluster means are not known.
+#'
 #' **Predictors from lower levels.** When a variable of a lower level predicts
 #' something at a higher level, the predictor is its true (expected) cluster
 #' mean, not the mean of the units that were simulated. By default, a variable
@@ -26,7 +41,7 @@
 #' higher level is a *contextual* effect: what the cluster mean adds to the
 #' effect of the unit's own score. With `center = TRUE`, predictors are
 #' centered on their true cluster means in the next level up (except cluster
-#' sizes), so that the effect at a higher level is the *between-cluster*
+#' sizes and supplied values), so that the effect at a higher level is the *between-cluster*
 #' effect.
 #'
 #' **Singular fits.** A mixed model has a singular fit if an estimated variance
@@ -45,6 +60,8 @@
 #' @param m model syntax or an [ml_model()]. To simulate from one model
 #'   repeatedly, make the `ml_model()` first, so that it is checked only once.
 #' @param n list of sizes, named by level (see Details)
+#' @param values list of values for variables that have no equation, named by
+#'   variable (see Details). Default is `NULL`: all are normal.
 #' @param reps number of data sets. Default is `1`.
 #' @param errors include random slopes, random effects, and residuals? Default
 #'   is `TRUE`.
@@ -85,17 +102,45 @@
 #' # Random class sizes
 #' sim_multilevel(m, n = list(class = 20, student = \(k) rpois(k, 25)))
 #'
+#' # Growth over 5 occasions, with half of the people in a treatment group
+#' growth <- ml_model('
+#'   level: occasion
+#'     Score ~ rv("s_time")*time
+#'     Score ~~ 9*Score
+#'   level: person
+#'     Score ~ 50*1
+#'     s_time ~ 2*1 + 3*treatment
+#'     Score ~~ 25*Score
+#'     s_time ~~ 1*s_time
+#' ')
+#' sim_multilevel(
+#'   growth,
+#'   n = list(person = 40, occasion = 5),
+#'   values = list(time = 0:4, treatment = rep(0:1, 20))
+#' )
+#'
 #' # Three data sets
 #' sim_multilevel(m, n = list(class = 20, student = 25), reps = 3, errors = FALSE)
-sim_multilevel <- function(m, n, reps = 1, errors = TRUE, center = FALSE, min_size = 1) {
-  m <- ml_model(m)
+sim_multilevel <- function(m, n, values = NULL, reps = 1, errors = TRUE, center = FALSE, min_size = 1) {
+  if (!inherits(m, "ml_model")) {
+    m <- read_model(m)
+    announce_assumed(m$assumed[!m$assumed$name %in% names(values), ])
+  }
   n <- check_n(n, m$levels)
+  values <- check_values(values, m)
+  # Supplied variables have no residuals
+  m$cov <- lapply(m$cov, function(s) {
+    s[rownames(s) %in% names(values), ] <- 0
+    s[, colnames(s) %in% names(values)] <- 0
+    s
+  })
   if (!is_count(reps)) stop_model("`reps` must be a whole number of at least 1.")
   if (!is_count(min_size)) stop_model("`min_size` must be a whole number of at least 1.")
   if (!is_switch(errors)) stop_model("`errors` must be TRUE or FALSE.")
   if (!is_switch(center)) stop_model("`center` must be TRUE or FALSE.")
 
   plan <- make_plan(m, errors)
+  plan$values <- values
   sims <- lapply(seq_len(reps), \(i) sim_once(plan, n, center, min_size))
   report_size_changes(do.call(rbind, lapply(sims, `[[`, "changes")), min_size)
   # Mixed models of centered data are not the ones in get_formula()
@@ -195,6 +240,15 @@ sim_once <- function(plan, n, center, min_size) {
     matrix(stats::rnorm(units$units[l] * k), ncol = k) %*% plan$roots[[l]]
   })
 
+  supplied <- lapply(stats::setNames(nm = names(plan$values)), function(x) {
+    l <- plan$home[[x]]
+    sizes <- if (l < top) units$size[[l]] else units$units[top]
+    supplied_values(plan$values[[x]], x, sizes, levels[l])
+  })
+  # Predictors that are never centered
+  as_is <- plan$is_size | names(plan$is_size) %in% names(supplied)
+  names(as_is) <- names(plan$is_size)
+
   store <- new.env(parent = emptyenv())
   memo <- function(key, f) {
     if (is.null(store[[key]])) store[[key]] <- f()
@@ -204,6 +258,7 @@ sim_once <- function(plan, n, center, min_size) {
 
   value <- function(q, l) {
     if (plan$is_size[[q]]) return(units$size[[l - 1L]])
+    if (!is.null(supplied[[q]])) return(supplied[[q]])
     memo(paste("value", l, q), function() {
       out <- if (l < top) from_above(value(q, l + 1L), l) else numeric(units$units[l])
       if (q %in% colnames(residuals[[l]])) out <- out + residuals[[l]][, q]
@@ -217,7 +272,7 @@ sim_once <- function(plan, n, center, min_size) {
   }
   score <- \(x, l) if (plan$home[[x]] < l) cluster_mean(x, l) else value(x, l)
   predictor <- function(x, l) {
-    if (center && l < top && !plan$is_size[[x]]) {
+    if (center && l < top && !as_is[[x]]) {
       score(x, l) - from_above(cluster_mean(x, l + 1L), l)
     } else {
       score(x, l)
@@ -225,12 +280,14 @@ sim_once <- function(plan, n, center, min_size) {
   }
   # Expected value of `q`, given everything at level `l` and above
   cluster_mean <- function(q, l) memo(paste("mean", l, q), function() {
+    if (!is.null(supplied[[q]]) && plan$home[[q]] < l) stop_supplied_mean(q, levels[l])
     out <- value(q, l)
     for (lower in seq_len(l - 1L)) {
       for (term in plan$equations[[lower]][[q]]) {
         if (length(term$vars) && center) {
           # A centered predictor has an expected value of 0, but products do not
           if (length(term$vars) > 1 || plan$is_size[[term$vars]]) stop_mean(q, levels[l], term, plan$is_size)
+          if (as_is[[term$vars]]) stop_supplied_mean(term$vars, levels[l])
           next
         }
         b <- if (nzchar(term$slope)) value(term$slope, l) else term$value
