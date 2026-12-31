@@ -95,7 +95,7 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 
 **DESC-2: Formulas have every lower-order term** of an interaction or power, even those that are 0 in the model. Their population values are listed as 0.
 
-**DESC-4: Tables show *SD*s and correlations**, as apa7 does, although models and `get_parameters()` have variances and covariances. Slopes are labeled by their predictors (*Vocab slope*).
+**DESC-4: Tables show *SD*s and correlations**, as apa7 does, although models and `get_parameters()` have variances and covariances. Slopes are labeled by their predictors (*Vocab slope*). Population values are put beside estimates only if the family and link of the fit are those of the model, because otherwise they would have different scales.
 
 **DESC-3: LaTeX notation:** subscripts *i*, *j*, *k*... from the lowest level; random intercepts *b*, random effects *u*, residuals *e*, and true cluster means *mu*, with the variable's name as a superscript. Combined equations with more than five terms have the random effects and residual on a second line.
 

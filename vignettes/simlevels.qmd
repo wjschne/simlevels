@@ -401,6 +401,15 @@ data.frame(
 )
 ```
 
+`apa_population()` works with these fits, too. The population values and *B* are both log odds. The odds ratios (*OR*) are for the estimates:
+
+```{r}
+#| label: tbl-dropout
+#| tbl-cap: "Population Values and Estimates for a Binary Outcome"
+#| eval: !expr has_apa7 && has_lme4
+apa_population(m_dropout, fit = fit_dropout)
+```
+
 # Standardized models
 
 So far, we have chosen every variance ourselves. With `standardized = TRUE`, every variable has a mean of 0 and a total variance of 1, and the residual variances that make this true are found for you:

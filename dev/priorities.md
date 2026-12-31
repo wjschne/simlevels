@@ -57,7 +57,7 @@ None.
 
 - [x] **Binary and count outcomes** with their own equations, which can also be predictors at their own level: `family` in `ml_model()` (MOD-11, 2026-12-31). With 200 schools, `glmer()` overestimates a large effect on a rare outcome a little (-3.14 for -3), but not with 1,000 schools (`dev/checks/recovery.R`)
 - [ ] True cluster means of binary and count variables, so that they can be predictors at a higher level (an error until then)
-- [ ] `apa_population()` beside fits from `glmer()` and `glm()`
+- [x] `apa_population()` beside fits from `glmer()` and `glm()` (2026-12-31), on the scale of the link, as apa7's *B* is. A fit with another family or link is an error
 - [x] **Supplied values for predictors that have no equation**, such as times and treatment groups: `values` in `sim_multilevel()` (MOD-10, 2026-12-30). A function is called once per cluster of the level above, and once at the highest level, which suits both `time` and `intervention`
 - [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
 - [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE). The polynomials in `moments.R` may give these means

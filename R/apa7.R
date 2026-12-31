@@ -21,13 +21,17 @@
 #' model that are not in the population model have no population value.
 #'
 #' The effects on a binary or count outcome are on the scale of its link, such
-#' as log odds. A table with a `fit` from `lme4::glmer()` is not supported yet.
+#' as log odds, and so are the estimates in apa7's column *B*. Its columns of
+#' odds ratios (*OR*) and incidence rate ratios (*IRR*) are for the estimates
+#' only. The family and link of `fit` must be those of the model, because
+#' otherwise the values and the estimates would have different scales.
 #'
 #' Tables are formatted automatically in Quarto and R Markdown documents. Use
 #' `apa7::apa_flextable()` to change how they look.
 #'
 #' @inheritParams get_parameters
-#' @param fit a model of `outcome` fit with `lme4::lmer()` or `lm()`. If
+#' @param fit a model of `outcome` fit with `lme4::lmer()` or `lm()`, or with
+#'   `lme4::glmer()` or `glm()` if it is a binary or count variable. If
 #'   `outcome` is `NULL`, it is the outcome of `fit`.
 #' @param labels named character vector of labels for variables and random
 #'   slopes, such as `c(Consc = "Conscientiousness")`. By default, the random slope of
@@ -164,9 +168,12 @@ outcome_rows <- function(m, outcome, label) {
 
 # Adds a column to apa7's table of a fitted model
 population_beside <- function(m, outcome, fit, labels, ...) {
-  is_mixed <- inherits(fit, "lmerMod")
-  if (!is_mixed && !identical(class(fit), "lm")) {
-    stop_model("`fit` must be a model from `lme4::lmer()` or `lm()`.")
+  is_mixed <- inherits(fit, c("lmerMod", "glmerMod"))
+  if (!is_mixed && !identical(class(fit), "lm") && !identical(class(fit), c("glm", "lm"))) {
+    stop_model("`fit` must be a model from `lme4::lmer()`, `lme4::glmer()`, `lm()`, or `glm()`.")
+  }
+  if (identical(list(...)$random_scale, "variance")) {
+    stop_model("Population values are standard deviations, so `random_scale` cannot be \"variance\".")
   }
   if (is_mixed && !requireNamespace("lme4", quietly = TRUE)) stop_model("`fit` needs the lme4 package.")
   fit_outcome <- all.vars(stats::formula(fit)[[2]])
@@ -174,6 +181,8 @@ population_beside <- function(m, outcome, fit, labels, ...) {
   if (!identical(outcome, fit_outcome)) {
     stop_model("The outcome of `fit` is ", paste(fit_outcome, collapse = ", "), ", not ", outcome, ".")
   }
+  check_outcome(m, outcome)
+  check_scale(m, outcome, fit)
   p <- mixed_scale(suppressMessages(get_parameters(m, outcome)))
   out <- apa7::apa_parameters(fit, labels = labels[names(labels) %in% all.vars(stats::formula(fit))], ...)
   if (!"*B*" %in% names(out)) {
@@ -204,6 +213,23 @@ population_beside <- function(m, outcome, fit, labels, ...) {
   for (a in setdiff(names(kept), names(attributes(out)))) attr(out, a) <- kept[[a]]
   attr(out, "no_format_columns") <- union(kept$no_format_columns, "Population")
   out
+}
+
+# Coefficients can be compared only if they are about the same function of the
+# expected value
+check_scale <- function(m, outcome, fit) {
+  theirs <- stats::family(fit)
+  # Quasi-likelihood changes standard errors, not the scale of coefficients
+  theirs <- c(sub("^quasi", "", theirs$family), theirs$link)
+  ours <- m$family[m$family$name == outcome, ]
+  ours <- if (nrow(ours)) c(ours$family, ours$link) else c("gaussian", "identity")
+  if (!identical(theirs, ours)) {
+    describe <- \(x) paste0(x[1], " with the ", x[2], " link")
+    stop_model(
+      "`fit` and the model are on different scales. In the model, `", outcome, "` is ", describe(ours),
+      ", but in `fit`, it is ", describe(theirs), "."
+    )
+  }
 }
 
 # Values and labels ----

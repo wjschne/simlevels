@@ -66,6 +66,55 @@ test_that("lm() fits work", {
   expect_equal(plain(x$Population), c("0.00", "0.40", "0.30"))
 })
 
+test_that("glmer() fits work, on the scale of the link", {
+  skip_if_not_installed("lme4")
+  m <- quiet(two(
+    "Pass ~ rv('s')*X\nVisits ~ .3*X\nX ~~ 1*X",
+    "Pass ~ -.5*1 + .6*C\ns ~ .7*1 + .3*C\nPass ~~ .49*Pass + cor(.3)*s\ns ~~ .25*s
+     Visits ~ 1*1\nVisits ~~ .16*Visits\nC ~~ 1*C"
+  ), family = list(Pass = binomial, Visits = poisson))
+  set.seed(1)
+  d <- no_singular(sim_multilevel(m, list(class = 40, student = 15), errors = FALSE))
+  fit <- suppressMessages(suppressWarnings(lme4::glmer(get_formula(m, "Pass"), d, family = binomial)))
+  x <- apa_population(m, fit = fit)
+  theirs <- apa7::apa_parameters(fit)
+  expect_equal(as.data.frame(x)[names(x) != "Population"], as.data.frame(theirs), ignore_attr = TRUE)
+  expect_equal(apa7::apa_note(x), apa7::apa_note(theirs))
+  expect_true("*OR*" %in% names(x))
+  expect_equal(value_of(x, "Constant"), c("-0.50", "0.70"))
+  expect_equal(value_of(x, "X"), c("0.70", "0.50"))
+  expect_equal(value_of(x, "X \u00d7 C"), "0.30")
+  expect_equal(value_of(x, "*r* (Constant, X)"), ".30")
+  fit <- lme4::glmer(get_formula(m, "Visits"), d, family = poisson)
+  x <- apa_population(m, fit = fit)
+  expect_equal(value_of(x, "Constant"), c("1.00", "0.40"))
+  expect_equal(value_of(x, "X"), "0.30")
+})
+
+test_that("glm() fits work", {
+  m <- quiet("level: a\nB ~ -.5*1 + .7*X + .2*X:Z\nK ~ 1*1 + .3*X", family = list(B = binomial, K = poisson))
+  set.seed(1)
+  d <- sim_multilevel(m, list(a = 300))
+  x <- apa_population(m, fit = glm(B ~ X * Z, binomial, d))
+  expect_equal(plain(x$Population), c("-0.50", "0.70", "0.00", "0.20"))
+  for (f in list(poisson, quasipoisson)) {
+    x <- apa_population(m, fit = glm(K ~ X, f, d))
+    expect_equal(plain(x$Population), c("1.00", "0.30"))
+  }
+  # A normal variable can be fit with glm(), too
+  expect_equal(plain(apa_population(m, fit = glm(X ~ 1, gaussian, d))$Population)[1], "0.00")
+})
+
+test_that("a fit on another scale than the model is refused", {
+  m <- quiet("level: a\nB ~ -.5*1 + .7*X\nY ~ .3*X", family = list(B = binomial("probit")))
+  set.seed(1)
+  d <- sim_multilevel(m, list(a = 50))
+  expect_error(apa_population(m, fit = lm(B ~ X, d)), "different scales.*`B` is binomial with the probit link.*gaussian")
+  expect_error(apa_population(m, fit = glm(B ~ X, binomial, d)), "binomial with the logit link")
+  expect_no_error(apa_population(m, fit = glm(B ~ X, binomial("probit"), d)))
+  expect_error(apa_population(m, fit = lm(Y ~ X, d), random_scale = "variance"), "standard deviations")
+})
+
 test_that("labels replace names, including those of slopes", {
   m <- quiet(example_models$reading)
   d <- apa_population(m, labels = c(Consc = "Conscientiousness", s_vocab = "Payoff", class = "Teacher"))

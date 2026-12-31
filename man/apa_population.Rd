@@ -15,7 +15,8 @@ apa_population(m, outcome = NULL, fit = NULL, labels = NULL, ...)
 \item{outcome}{\code{NULL} (the default) for the values of every equation, or
 the name of an outcome for the values of its mixed model}
 
-\item{fit}{a model of \code{outcome} fit with \code{lme4::lmer()} or \code{lm()}. If
+\item{fit}{a model of \code{outcome} fit with \code{lme4::lmer()} or \code{lm()}, or with
+\code{lme4::glmer()} or \code{glm()} if it is a binary or count variable. If
 \code{outcome} is \code{NULL}, it is the outcome of \code{fit}.}
 
 \item{labels}{named character vector of labels for variables and random
@@ -48,7 +49,10 @@ With \code{fit}, a column of population values is added to the table from
 model that are not in the population model have no population value.
 
 The effects on a binary or count outcome are on the scale of its link, such
-as log odds. A table with a \code{fit} from \code{lme4::glmer()} is not supported yet.
+as log odds, and so are the estimates in apa7's column \emph{B}. Its columns of
+odds ratios (\emph{OR}) and incidence rate ratios (\emph{IRR}) are for the estimates
+only. The family and link of \code{fit} must be those of the model, because
+otherwise the values and the estimates would have different scales.
 
 Tables are formatted automatically in Quarto and R Markdown documents. Use
 \code{apa7::apa_flextable()} to change how they look.
