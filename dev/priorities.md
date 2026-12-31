@@ -78,7 +78,9 @@ None.
 - [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE). The polynomials in `moments.R` may give these means
 - [x] Supplied values in standardized models, such as times and treatment groups (2026-12-31): `supplied` in `ml_model()`. Variances are 1 when supplied values are 0
 - [ ] Binary and count variables that predict standardized variables, which needs their variances
-- [ ] Non-normal residuals and ordinal outcomes
+- [x] Ordinal outcomes, with thresholds in lavaan's syntax (MOD-13, 2026-12-31). `ordinal::clmm()` recovers the values (`dev/checks/ordinal.R`)
+- [ ] Population values beside fits from `ordinal::clmm()`. Wait for the split of `apa_population()`
+- [ ] Non-normal residuals
 - [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
 - [ ] Latent variables (`=~`)
 - [x] **Evaluate** whether to integrate with mirt, mirtverse, or both, so that item scores can be generated (2026-12-30). No integration is needed: `mirt::simdata()` takes simulated variables in its `Theta` argument (trial: `dev/checks/mirt_trial.R`). `vignette("item-scores")` shows the whole process. mirtverse is for analysis and reporting, judging by its description and function list, so it was not tried

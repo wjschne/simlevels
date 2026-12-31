@@ -50,7 +50,8 @@ outcome_risk <- function(m, outcome, data, eta = NULL) {
   if (any(m$ar$name %in% c(outcome, vapply(random, `[[`, "", "name")))) return(NULL)
   if (!length(random) || (s2 == 0 && !nrow(f))) return(NULL)
   # What each unit says about the outcome's mean, or its linear predictor
-  weight <- if (nrow(f)) unit_information(eta, f) else rep(1 / s2, length(data[[outcome]]))
+  weight <- if (nrow(f) && f$family == "ordinal") category_information(eta, f, thresholds_of(m, outcome))
+  else if (nrow(f)) unit_information(eta, f) else rep(1 / s2, length(data[[outcome]]))
   top <- length(m$levels)
   # One row for each unit of the outcome's level
   if (l0 > 1) {

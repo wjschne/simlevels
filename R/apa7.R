@@ -131,8 +131,9 @@ model_rows <- function(m, label) {
       own <- terms[terms$outcome == q, ]
       variance <- here$value[here$outcome == q & here$type == "variance"]
       autocorrelation <- here$value[here$outcome == q & here$type == "autocorrelation"]
+      thresholds <- here$value[here$outcome == q & here$type == "threshold"]
       # Without predictors, the SD is that of the variable or random effect
-      if (!nrow(own)) {
+      if (!nrow(own) && !length(thresholds)) {
         add(paste0(label(q), " (*SD*)"), format_value(sqrt(variance)), 1)
         if (length(autocorrelation)) add("Autocorrelation", format_correlation(autocorrelation), 2)
         next
@@ -147,6 +148,7 @@ model_rows <- function(m, label) {
           2
         )
       }
+      for (i in seq_along(thresholds)) add(threshold_names(i)[i], format_value(thresholds)[i], 2)
       if (length(variance)) add("Residual (*SD*)", format_value(sqrt(variance)), 2)
       if (length(autocorrelation)) add("Residual autocorrelation", format_correlation(autocorrelation), 2)
     }
@@ -166,13 +168,15 @@ model_rows <- function(m, label) {
 # The mixed model of an outcome, laid out as apa7 does for lmer()
 outcome_rows <- function(m, outcome, label) {
   p <- mixed_scale(get_parameters(m, outcome))
-  has_random <- any(p$type != "fixed" & p$group != "Residual")
+  is_random <- !p$type %in% c("fixed", "threshold")
+  has_random <- any(is_random & p$group != "Residual")
   out <- list()
   add <- \(...) out[[length(out) + 1L]] <<- table_row(...)
   if (has_random) add("Fixed effects")
   for (i in which(p$type == "fixed")) add(label(p$term[i]), p$text[i], has_random)
+  for (i in which(p$type == "threshold")) add(p$term[i], p$text[i], has_random)
   if (has_random) add("Random effects (*SD*)")
-  for (g in setdiff(unique(p$group[p$type != "fixed"]), "Residual")) {
+  for (g in setdiff(unique(p$group[is_random]), "Residual")) {
     add(label(g), indent = 1)
     for (i in which(p$group %in% g)) {
       add(

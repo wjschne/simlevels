@@ -7,9 +7,11 @@ family_links <- list(
 )
 
 # `family` as a tibble with the name, family, and link of each variable that is
-# not normal (MOD-11)
-check_family <- function(family, variables) {
-  out <- tibble::tibble(name = character(), family = character(), link = character())
+# not normal (MOD-11). Those with thresholds are ordinal, and need to be in
+# `family` only to have another link (MOD-13).
+check_family <- function(family, variables, ordinal = character()) {
+  default <- setdiff(ordinal, names(family))
+  out <- tibble::tibble(name = default, family = rep("ordinal", length(default)), link = rep("logit", length(default)))
   if (is.null(family)) return(out)
   if (is.character(family)) family <- as.list(family)
   if (!is.list(family) || inherits(family, "family") || is.null(names(family)) || !all(nzchar(names(family))) ||
@@ -27,6 +29,14 @@ check_family <- function(family, variables) {
     f <- family[[x]]
     if (is.character(f) && length(f) == 1 && f %in% names(family_links)) f <- get(f, asNamespace("stats"))
     if (is.function(f)) f <- tryCatch(f(), error = \(e) NULL)
+    if (x %in% ordinal) {
+      if (!inherits(f, "family") || f$family != "binomial" || !f$link %in% ordinal_links) {
+        stop_model(what, ": `", x, "` has thresholds, so its family must be `binomial` with one of the links ",
+                   paste(ordinal_links, collapse = ", "), ".")
+      }
+      out <- rbind(out, tibble::tibble(name = x, family = "ordinal", link = f$link))
+      next
+    }
     if (!inherits(f, "family") || !f$family %in% names(family_links)) {
       stop_model(what, " must be `binomial` or `poisson`. Variables that are not in `family` are normal.")
     }
@@ -42,7 +52,8 @@ check_family <- function(family, variables) {
 # The `family` argument that gives the tibble
 as_family_list <- function(family) {
   if (!nrow(family)) return(NULL)
-  out <- lapply(seq_len(nrow(family)), \(i) do.call(family$family[i], list(link = family$link[i]), envir = asNamespace("stats")))
+  type <- ifelse(family$family == "ordinal", "binomial", family$family)
+  out <- lapply(seq_len(nrow(family)), \(i) do.call(type[i], list(link = family$link[i]), envir = asNamespace("stats")))
   stats::setNames(out, family$name)
 }
 
@@ -80,6 +91,8 @@ unit_information <- function(eta, f) {
 family_label <- function(name, m) {
   f <- m$family[m$family$name == name, ]
   if (!nrow(f)) return(name)
+  # The name of its column in the data
+  if (f$family == "ordinal") return(paste0("eta_", name))
   mean <- if (f$family == "binomial") paste0("P(", name, " = 1)") else paste0("mean(", name, ")")
   if (f$link == "identity") mean else paste0(f$link, "(", mean, ")")
 }

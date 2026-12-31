@@ -44,7 +44,7 @@ are unique within a data set.
 \item \code{n_} and the name of a level: the number of its units in the cluster
 \item if \code{errors = TRUE}, the random slopes, by name; the random effect of \code{Y}
 at the class level as \code{u_Y_class}; the residual of an outcome \code{Y} at
-the level where it belongs as \code{e_Y}; and what the equations of a binary or
+the level where it belongs as \code{e_Y}; and what the equations of a binary, ordinal, or
 count variable \code{Y} add up to (e.g., the log odds) as \code{eta_Y}. Those that do not vary are left out.
 }
 }
@@ -90,7 +90,7 @@ also predicts as a raw score at its own level, so that its effect at a
 higher level is a \emph{contextual} effect: what the cluster mean adds to the
 effect of the unit's own score. With \code{center = TRUE}, predictors are
 centered on their true cluster means in the next level up (except cluster
-sizes, supplied values, and binary and count variables), so that the effect at a higher level is the \emph{between-cluster}
+sizes, supplied values, and binary, ordinal, and count variables), so that the effect at a higher level is the \emph{between-cluster}
 effect.
 
 \strong{Standardized models.} The residual variances that give every variable a

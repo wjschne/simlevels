@@ -18,10 +18,10 @@ with the columns
 \itemize{
 \item \code{level}: name of the level
 \item \code{outcome}: the variable or random slope that the equation is about
-\item \code{type}: \code{"mean"} (or intercept), \code{"effect"}, \code{"variance"},
+\item \code{type}: \code{"threshold"}, \code{"mean"} (or intercept), \code{"effect"}, \code{"variance"},
 \code{"covariance"}, or \code{"autocorrelation"}. Variances and covariances are of residuals if the outcome
 has predictors.
-\item \code{term}: the predictor, the other variable of a covariance, or the time
+\item \code{term}: the threshold (e.g., \code{"t1"}), the predictor, the other variable of a covariance, or the time
 variable of an autocorrelation
 \item \code{value}
 }
@@ -29,8 +29,8 @@ variable of an autocorrelation
 If \code{outcome} is a variable, it has one row for each parameter of the model
 in \code{\link[=get_formula]{get_formula()}}, named as lme4 names them, with the columns
 \itemize{
-\item \code{type}: \code{"fixed"}, \code{"variance"}, \code{"covariance"}, or \code{"autocorrelation"}
-\item \code{group}: level of a random effect, or \code{"Residual"}. Binary and count
+\item \code{type}: \code{"threshold"} (named as \code{ordinal::clmm()} does, e.g., \code{"1|2"}), \code{"fixed"}, \code{"variance"}, \code{"covariance"}, or \code{"autocorrelation"}
+\item \code{group}: level of a random effect, or \code{"Residual"}. Binary, ordinal, and count
 outcomes have no residual variance.
 \item \code{term}: the term, and \code{term2} for the second term of a covariance or the
 time variable of an autocorrelation

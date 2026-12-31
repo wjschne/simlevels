@@ -22,9 +22,9 @@ set in which the equations are true.
 
 Models can have any number of nested levels, random slopes, interactions
 within and across levels, polynomials, predictors with their own
-equations, and binary and count variables. In a standardized model,
-every normal variable has a mean of 0 and a total variance of 1, and the
-residual variances are solved for.
+equations, and binary, ordinal, and count variables. In a standardized
+model, every normal variable has a mean of 0 and a total variance of 1,
+and the residual variances are solved for.
 
 ## Installation
 
@@ -110,8 +110,8 @@ data.frame(
 - [Getting
   started](https://wjschne.github.io/simlevels/articles/simlevels.html):
   cluster sizes that vary, path models, three levels, growth over time,
-  autocorrelated residuals, binary and count outcomes, standardized
-  models, and simulation studies
+  autocorrelated residuals, binary, count, and ordinal outcomes,
+  standardized models, and simulation studies
 - [From item scores to multilevel
   models](https://wjschne.github.io/simlevels/articles/item-scores.html):
   add measurement error by simulating the items of a test

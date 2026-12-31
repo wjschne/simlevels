@@ -61,7 +61,7 @@ set_supplied <- function(m, supplied) {
 
 check_can_supply <- function(x, what, m) {
   if (x %in% m$family$name) {
-    stop_model(what, ": `", x, "` has a family in the model, so its values cannot be supplied.")
+    stop_model(what, ": `", x, "` has ", if (x %in% m$thresholds$name) "thresholds" else "a family", " in the model, so its values cannot be supplied.")
   }
   if (x %in% m$terms$outcome) {
     stop_model(what, ": `", x, "` has an equation in the model, so its values cannot be supplied. ",

@@ -22,6 +22,7 @@ has_apa7 <- requireNamespace("apa7", quietly = TRUE)
 has_table_fit <- has_apa7 && all(vapply(c("lme4", "lmerTest", "pbkrtest"), requireNamespace, NA, quietly = TRUE))
 has_lme4 <- requireNamespace("lme4", quietly = TRUE)
 has_nlme <- requireNamespace("nlme", quietly = TRUE)
+has_ordinal <- requireNamespace("ordinal", quietly = TRUE)
 set.seed(2026)
 ```
 
@@ -402,7 +403,7 @@ apa_population(m_ar, fit = fit_ar)
 
 The estimates are near the population values. A model without the autocorrelation would estimate the average growth well, but it would mistake some of the autocorrelation for differences between people, and overestimate the variances of the random intercepts and slopes.
 
-# Binary and count outcomes
+# Binary, count, and ordinal outcomes
 
 Some outcomes are not normal. In this model, students with lower grades have more absences, which is a count, and students with more absences are more likely to drop out, which is binary. Some schools have a program to prevent dropout. The `family` argument of `ml_model()` says which variables are not normal:
 
@@ -422,7 +423,7 @@ get_equations(m_dropout)
 
 As in `glm()`, the equations are about a function of the expected value. By default, that is the log odds for a binary variable and the log of the mean for a count. For another link, use the family with its link, such as `binomial("probit")` or `poisson("identity")`.
 
-Binary and count variables have no residual variance to specify, because it depends on the expected value. The random intercept of `Dropout` has a variance of 1 on the log odds scale.
+These variables have no residual variance to specify, because it depends on the expected value. The random intercept of `Dropout` has a variance of 1 on the log odds scale.
 
 `GPA` and `Program` have no equations, so we can supply their values:
 
@@ -461,6 +462,54 @@ fit_dropout <- lme4::glmer(
 #| eval: !expr has_apa7 && has_lme4
 apa_population(m_dropout, fit = fit_dropout)
 ```
+
+## Ordinal outcomes
+
+Many surveys have ratings, such as *disagree*, *neutral*, *agree*, and *strongly agree*. A variable is ordinal if the model has *thresholds* for it, with `|`. Three thresholds make four categories, which have the values 1, 2, 3, and 4:
+
+```{r}
+#| label: ordinal
+m_rating <- ml_model('
+level: student
+  Belonging | -1.5*t1 + -0.5*t2 + 1*t3
+  Belonging ~ 0.6*Support
+level: school
+  Belonging ~~ 0.5*Belonging
+')
+get_equations(m_rating)
+```
+
+The first threshold is the log odds of a 1, the second is the log odds of a 1 or 2, and the third is the log odds of a 1, 2, or 3, for a student whose predictors and random effects are 0. As probabilities, the differences between them are the probabilities of the categories:
+
+```{r}
+#| label: ordinal-probabilities
+diff(c(0, plogis(c(-1.5, -0.5, 1)), 1))
+```
+
+The thresholds take the place of an intercept. A positive effect makes higher values more likely: here, students with more support are more likely to feel that they belong.
+
+```{r}
+#| label: ordinal-data
+d_rating <- sim_multilevel(m_rating, n = list(school = 100, student = 20), errors = FALSE)
+table(d_rating$Belonging)
+```
+
+The formula is for `ordinal::clmm()`, which needs the outcome to be a factor:
+
+```{r}
+#| label: ordinal-fit
+#| eval: !expr has_ordinal
+f_rating <- get_formula(m_rating, "Belonging")
+f_rating
+fit_rating <- ordinal::clmm(f_rating, data = d_rating)
+p_rating <- get_parameters(m_rating, "Belonging")
+data.frame(
+  population = p_rating$value[p_rating$type %in% c("threshold", "fixed")],
+  estimate = round(coef(fit_rating), 2)
+)
+```
+
+The link is the logit unless you choose another. In lavaan, thresholds mean the probit link: a normal variable is cut into categories. For that model, use `family = list(Belonging = binomial("probit"))` in `ml_model()`, and `link = "probit"` in `clmm()`.
 
 # Standardized models
 
@@ -531,7 +580,7 @@ The variance is 1 only at time 0. Because people grow at different rates, it is 
 
 ## What is not standardized
 
-Binary and count variables are not standardized. Their equations are about their own scale, such as the log odds. For now, they cannot predict standardized variables, and neither can cluster sizes.
+Binary, ordinal, and count variables are not standardized. Their equations are about their own scale, such as the log odds. For now, they cannot predict standardized variables, and neither can cluster sizes.
 
 # Many data sets
 

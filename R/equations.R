@@ -13,7 +13,8 @@
 #' cluster mean of a variable is \eqn{\mu}. A variable
 #' with no predictors or random effects has only its distribution. For a binary
 #' variable, \eqn{\pi} is the probability of 1, and for a count, \eqn{\lambda} is
-#' its mean.
+#' its mean. An ordinal variable has thresholds, \eqn{\tau}, and its equation
+#' gives \eqn{\eta}, which is subtracted from them.
 #'
 #' **Numbered coefficients.** With `numbered = TRUE`, the random intercepts and
 #' slopes of the outcome are \eqn{\beta_{0j}}, \eqn{\beta_{1j}}, and so on, as in
@@ -183,8 +184,20 @@ make_notation <- function(m, numbered = FALSE) {
   left <- function(q, l) {
     f <- m$family[m$family$name == q, ]
     if (!nrow(f) || l > base[[q]]) return(value(q, l))
+    symbol <- if (is_numbered(q)) number else sub
+    if (f$family == "ordinal") {
+      # Category c or lower, for each threshold
+      tau <- if (is_numbered(q)) \(x) paste0("\\tau", if (nzchar(x)) paste0("_{", x, "}")) else \(x) paste0("\\tau_{", text(q), if (nzchar(x)) ",", x, "}")
+      below <- paste0("P(", value(q, l), " \\le c)")
+      return(paste0(
+        if (f$link == "probit") paste0("\\Phi^{-1}(", below, ")") else paste0("\\text{", f$link, "}(", below, ")"),
+        " &= ", tau("c"), " - ", symbol("\\eta", q, l), " \\\\\n",
+        tau(""), " &= (", paste(latex_number(thresholds_of(m, q)), collapse = ", "), ") \\\\\n",
+        symbol("\\eta", q, l)
+      ))
+    }
     is_binary <- f$family == "binomial"
-    mean <- (if (is_numbered(q)) number else sub)(if (is_binary) "\\pi" else "\\lambda", q, l)
+    mean <- symbol(if (is_binary) "\\pi" else "\\lambda", q, l)
     linked <- switch(
       f$link,
       identity = mean,

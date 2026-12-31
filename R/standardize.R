@@ -1,7 +1,7 @@
 # Standardized models ----
 
 # Names of the variables with a total variance of 1: all but cluster sizes,
-# random slopes, and variables on their own scale, which are binary and count
+# random slopes, and variables on their own scale, which are binary, ordinal, and count
 # variables and those with supplied values
 standardized_names <- function(variables, own_scale) {
   setdiff(variables$name[variables$type == "variable"], own_scale)
@@ -29,8 +29,8 @@ check_standardized <- function(terms, variables, levels, discrete, supplied = ch
   for (i in which(paths$lhs %in% c(v, their_slopes(paths$lhs, paths$slope, v)))) {
     x <- intersect(paths$vars[[i]], c(discrete, sizes))
     if (length(x)) {
-      stop_unsupported(if (x[1] %in% sizes) "cluster sizes" else "binary and count variables",
-                       " can predict only binary and count variables yet, but `", x[1], "` predicts `", paths$lhs[i], "`.")
+      stop_unsupported(if (x[1] %in% sizes) "cluster sizes" else "binary, ordinal, and count variables",
+                       " can predict only binary, ordinal, and count variables yet, but `", x[1], "` predicts `", paths$lhs[i], "`.")
     }
   }
   paths <- paths[paths$lhs %in% v, ]

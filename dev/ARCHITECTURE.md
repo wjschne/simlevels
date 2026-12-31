@@ -1,6 +1,6 @@
 # simlevels architecture
 
-How model text becomes data. Built so far: `parse.R`, `model.R`, `family.R`, `standardize.R`, `moments.R`, `sizes.R`, `values.R`, `autocorrelation.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
+How model text becomes data. Built so far: `parse.R`, `model.R`, `family.R`, `ordinal.R`, `standardize.R`, `moments.R`, `sizes.R`, `values.R`, `autocorrelation.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
 
 ## The shape of it
 
@@ -48,7 +48,8 @@ An `ml_model` holds what the text said, so every later step reads the same table
 - `ar`: one row per autocorrelation, with its level, variable, value, and time variable (MOD-12)
 - `variables`: each variable, random slope, and size used, with the level where it belongs
 - `assumed`: the variances that were not specified
-- `family`: one row per binary or count variable, with its family and link
+- `family`: one row per binary, ordinal, or count variable, with its family and link
+- `thresholds`: one row per threshold of an ordinal variable, with its level, variable, number, and value (MOD-13)
 - `standardized`: whether the residual variances were solved for (MOD-9)
 - `supplied`: names of the variables whose values will be supplied, which have no variances in `cov` (MOD-10)
 - `text`: the original syntax
@@ -78,6 +79,7 @@ Sizes are made from the top down. A function in `n` receives the number of paren
 | `parse.R` | Text to tables. The only file that calls lavaan |
 | `model.R` | `ml_model()`, checks (including `check_loops()`, which follows quantities in the order the simulation will), print method |
 | `family.R` | Binary and count variables: checks, expected values, and draws. In `sim_once()`, the rule gives the linear predictor, and the value is drawn from it with a uniform number that was drawn beforehand (MOD-6) |
+| `ordinal.R` | Ordinal variables: reading and checking thresholds, and draws. They are in `m$family`, too, so rules about binary and count variables apply to them |
 | `standardize.R` | Standardized models: checks, and the residual variances and intercepts that give every variable a total variance of 1 and a mean of 0 |
 | `moments.R` | Exact means and variances: variables as polynomials in the residuals. Used only for standardized models |
 | `sizes.R` | `n` to nested IDs |

@@ -5,7 +5,8 @@
 #'
 #' @param text model syntax as a single string
 #' @returns A list with `levels` (names, lowest first), `ar` (a data frame of
-#'   autocorrelations; see `read_ars()`), and `terms`, a data
+#'   autocorrelations; see `read_ars()`), `thresholds` (a data frame; see
+#'   `read_thresholds()`), and `terms`, a data
 #'   frame with one row per term: `level` (number), `lhs`, `type` (`"path"` or
 #'   `"cov"`), `value` (`NA` for a random slope), `cor` (is `value` a
 #'   correlation?), `slope` (`""` if none), and `vars` (a list of the variables
@@ -34,10 +35,12 @@ parse_model <- function(text) {
   p <- p[!is_header, , drop = FALSE]
   ar <- read_ars(p, ars$values, levels)
   p <- p[!p$rhs %in% ars$values$key, , drop = FALSE]
+  thresholds <- read_thresholds(p, levels)
+  p <- p[p$op != "|", , drop = FALSE]
   shown <- paste0(p$lhs, " ", ifelse(p$op == "~1", "~ 1", paste(p$op, p$rhs)))
   bad <- !p$op %in% c("~", "~1", "~~")
   if (any(bad)) {
-    stop_model("Only `~` and `~~` are supported so far, not `", shown[bad][1], "`.")
+    stop_model("Only `~`, `~~`, and `|` are supported so far, not `", shown[bad][1], "`.")
   }
 
   is_cor <- p$label %in% names(cors$values)
@@ -101,7 +104,7 @@ parse_model <- function(text) {
     stop_model("A product cannot have a variance or covariance. Use it in an equation (`~`).")
   }
   check_repeated_terms(terms, levels)
-  list(levels = levels, terms = terms, ar = ar)
+  list(levels = levels, terms = terms, ar = ar, thresholds = thresholds)
 }
 
 # lavaan warns about text it reads differently from how it was written (e.g.,

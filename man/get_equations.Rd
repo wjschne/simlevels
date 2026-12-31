@@ -31,7 +31,8 @@ the letters of the units. The true
 cluster mean of a variable is \eqn{\mu}. A variable
 with no predictors or random effects has only its distribution. For a binary
 variable, \eqn{\pi} is the probability of 1, and for a count, \eqn{\lambda} is
-its mean.
+its mean. An ordinal variable has thresholds, \eqn{\tau}, and its equation
+gives \eqn{\eta}, which is subtracted from them.
 
 \strong{Numbered coefficients.} With \code{numbered = TRUE}, the random intercepts and
 slopes of the outcome are \eqn{\beta_{0j}}, \eqn{\beta_{1j}}, and so on, as in

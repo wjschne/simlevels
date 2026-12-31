@@ -35,6 +35,11 @@ true mean. The formula assumes that data were simulated with
 \strong{Binary and count outcomes} use the same formula in \code{lme4::glmer()}, with
 the family that the model has, such as \code{family = binomial}.
 
+\strong{Ordinal outcomes} use the formula in \code{ordinal::clmm()}, which needs a
+factor, so the formula has \code{factor()} around the outcome. If the model does not
+have the logit link, use the \code{link} argument. If the formula has no random
+effects, use \code{ordinal::clm()}.
+
 \strong{Outcomes above the lowest level} need data with one row for each unit of
 their level, such as \code{d[!duplicated(d$class), ]} for a class-level outcome.
 If the formula has no random effects, use \code{lm()}.

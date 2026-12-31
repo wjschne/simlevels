@@ -41,7 +41,7 @@
 #' higher level is a *contextual* effect: what the cluster mean adds to the
 #' effect of the unit's own score. With `center = TRUE`, predictors are
 #' centered on their true cluster means in the next level up (except cluster
-#' sizes, supplied values, and binary and count variables), so that the effect at a higher level is the *between-cluster*
+#' sizes, supplied values, and binary, ordinal, and count variables), so that the effect at a higher level is the *between-cluster*
 #' effect.
 #'
 #' **Standardized models.** The residual variances that give every variable a
@@ -85,7 +85,7 @@
 #' * `n_` and the name of a level: the number of its units in the cluster
 #' * if `errors = TRUE`, the random slopes, by name; the random effect of `Y`
 #'   at the class level as `u_Y_class`; the residual of an outcome `Y` at
-#'   the level where it belongs as `e_Y`; and what the equations of a binary or
+#'   the level where it belongs as `e_Y`; and what the equations of a binary, ordinal, or
 #'   count variable `Y` add up to (e.g., the log odds) as `eta_Y`. Those that do not vary are left out.
 #' @export
 #'
@@ -181,6 +181,7 @@ make_plan <- function(m, errors) {
     ar = lapply(levels, \(l) ar_sets(m$cov[[l]], m$ar[m$ar$level == l, ])),
     # In an order that does not depend on the user's (MOD-6)
     family = split(m$family, m$family$name)[sort(m$family$name, method = "radix")],
+    thresholds = split(m$thresholds$value, m$thresholds$name),
     variables = v$name[v$type == "variable"]
   )
   plan$errors <- if (errors) error_columns(m, plan)
@@ -298,8 +299,9 @@ sim_once <- function(plan, n, center, min_size) {
       }
       f <- plan$family[[q]]
       if (is.null(f) || l > plan$home[[q]]) return(out)
-      # The equations of a binary or count variable give its linear predictor
+      # The equations of these variables give their linear predictors
       store[[paste("eta", q)]] <- out
+      if (f$family == "ordinal") return(draw_categories(uniform[[q]], out, f, plan$thresholds[[q]]))
       draw_values(uniform[[q]], expected_value(out, f), f)
     })
   }

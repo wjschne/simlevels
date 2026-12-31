@@ -1,5 +1,6 @@
 # simlevels (development version)
 
+- Variables can be ordinal, such as ratings. `Rating | -1*t1 + 0*t2 + 1.5*t3` gives a variable with the values 1 to 4 its thresholds, in lavaan's syntax. The link is the logit, or the probit or cauchit with `family`. `get_formula()` gives the formula for `ordinal::clmm()`.
 - `apa_population()` accepts a list of fitted models, and puts their estimates side by side next to the population values.
 - `apa_population()` puts population values beside the estimates of models fit with `nlme::lme()`, including the autocorrelation of residuals.
 - Correlations in tables from `apa_population()` never have leading zeros. They did if no value in the table was negative.

@@ -31,7 +31,8 @@ where each belongs
 \item \code{cov}: a list of the covariance matrix of the residuals at each level
 \item \code{ar}: a tibble of the autocorrelations of residuals
 \item \code{assumed}: a tibble of the variances that were not specified
-\item \code{family}: a tibble of the binary and count variables
+\item \code{family}: a tibble of the binary, ordinal, and count variables
+\item \code{thresholds}: a tibble of the thresholds of ordinal variables
 \item \code{standardized}: is the model standardized?
 \item \code{supplied}: names of the variables with supplied values
 \item \code{text}: the model syntax
@@ -59,7 +60,8 @@ to highest. Each starts with the name of its level (e.g., \code{level: student})
 }
 
 
-To subtract, add a negative value: \code{Y ~ 10*1 + -4*X}.
+To subtract, add a negative value: \code{Y ~ 10*1 + -4*X}. An ordinal variable has
+thresholds, as in \code{Y | -1*t1 + 1*t2}.
 
 \strong{Where variables belong.} A variable belongs to the lowest level where it
 appears. Its equations at higher levels describe its random intercept. For
@@ -82,6 +84,24 @@ These variables have no residual variance, because it depends on the
 expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at a
 higher level yet, which would need their true cluster means.
+
+\strong{Ordinal variables}, such as ratings, have thresholds in the model instead of an
+intercept. With \code{Rating | -1*t1 + 0*t2 + 1.5*t3}, \code{Rating} has the values 1,
+2, 3, and 4: one more than the number of thresholds. Thresholds must increase.
+The first is the log odds of a 1, the second is the log odds of a 1 or 2, and
+so on, for a unit whose predictors and random effects are 0. Here, the
+probability of a 1 is \code{plogis(-1)} = .27, and that of a 1 or 2 is
+\code{plogis(0)} = .5. Positive
+effects make higher values more likely, as in \code{ordinal::clmm()} and
+\code{MASS::polr()}.
+
+The link is the logit. To use another, give the variable a
+binomial family with that link, as in \code{list(Rating = binomial("probit"))}. The
+links are logit, probit, and cauchit. With the probit link, the model is the
+same as lavaan's: a normal variable with a residual variance of 1 is cut at the
+thresholds. In other ways, ordinal variables are like binary ones: they have no
+residual variance, and can predict other variables only at their own level.
+As predictors, their values are the numbers 1, 2, 3, and so on.
 
 \strong{Autocorrelated residuals.} In longitudinal data, residuals that are close
 in time are often alike. With \code{Y ~~ 2*Y + ar(.5)*Y}, the residuals of \code{Y}
@@ -124,7 +144,7 @@ other effects.
 levels already give it a variance of more than 1.
 }
 
-Binary and count variables are not standardized. Their equations are about
+Binary, ordinal, and count variables are not standardized. Their equations are about
 the log odds or the log of the mean, as always, and can have intercepts and
 random slopes. An effect on them is for a predictor that is 1 total standard
 deviation higher. They cannot predict standardized variables or their random

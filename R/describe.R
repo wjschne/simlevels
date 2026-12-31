@@ -22,6 +22,11 @@
 #' **Binary and count outcomes** use the same formula in `lme4::glmer()`, with
 #' the family that the model has, such as `family = binomial`.
 #'
+#' **Ordinal outcomes** use the formula in `ordinal::clmm()`, which needs a
+#' factor, so the formula has `factor()` around the outcome. If the model does not
+#' have the logit link, use the `link` argument. If the formula has no random
+#' effects, use `ordinal::clm()`.
+#'
 #' **Outcomes above the lowest level** need data with one row for each unit of
 #' their level, such as `d[!duplicated(d$class), ]` for a class-level outcome.
 #' If the formula has no random effects, use `lm()`.
@@ -72,17 +77,17 @@ get_formula <- function(m, outcome) {
 #'   with the columns
 #' * `level`: name of the level
 #' * `outcome`: the variable or random slope that the equation is about
-#' * `type`: `"mean"` (or intercept), `"effect"`, `"variance"`,
+#' * `type`: `"threshold"`, `"mean"` (or intercept), `"effect"`, `"variance"`,
 #'   `"covariance"`, or `"autocorrelation"`. Variances and covariances are of residuals if the outcome
 #'   has predictors.
-#' * `term`: the predictor, the other variable of a covariance, or the time
+#' * `term`: the threshold (e.g., `"t1"`), the predictor, the other variable of a covariance, or the time
 #'   variable of an autocorrelation
 #' * `value`
 #'
 #' If `outcome` is a variable, it has one row for each parameter of the model
 #' in [get_formula()], named as lme4 names them, with the columns
-#' * `type`: `"fixed"`, `"variance"`, `"covariance"`, or `"autocorrelation"`
-#' * `group`: level of a random effect, or `"Residual"`. Binary and count
+#' * `type`: `"threshold"` (named as `ordinal::clmm()` does, e.g., `"1|2"`), `"fixed"`, `"variance"`, `"covariance"`, or `"autocorrelation"`
+#' * `group`: level of a random effect, or `"Residual"`. Binary, ordinal, and count
 #'   outcomes have no residual variance.
 #' * `term`: the term, and `term2` for the second term of a covariance or the
 #'   time variable of an autocorrelation
@@ -114,11 +119,16 @@ get_parameters <- function(m, outcome = NULL) {
     pairs <- which(upper.tri(s) & s != 0, arr.ind = TRUE)
     # Zero variances of random effects are left out unless they were specified
     v <- rownames(s)
-    # Binary and count variables have none at their own level
+    # Binary, ordinal, and count variables have none at their own level
     at_home <- v %in% m$variables$name[m$variables$level == l]
     keep <- diag(s) > 0 | !(v %in% m$assumed$name[m$assumed$level == l] | (at_home & v %in% m$family$name))
     keep <- keep & !v %in% m$supplied
+    cuts <- m$thresholds[m$thresholds$level == l, ]
     rbind(
+      data.frame(
+        level = cuts$level, outcome = cuts$name, type = rep("threshold", nrow(cuts)),
+        term = sprintf("t%d", cuts$number), value = cuts$value
+      ),
       data.frame(
         level = rep(l, nrow(eq)),
         outcome = eq$outcome,
@@ -180,7 +190,8 @@ mixed_model <- function(m, outcome) {
     paste0("(", paste(x, collapse = " + "), " | ", m$levels[l], ")")
   }, "")
   rhs <- if (length(codes)) codes else "1"
-  formula <- stats::as.formula(paste(outcome, "~", paste(c(rhs, bars), collapse = " + ")), env = globalenv())
+  is_ordinal <- outcome %in% m$thresholds$name
+  formula <- stats::as.formula(paste(if (is_ordinal) paste0("factor(", outcome, ")") else outcome, "~", paste(c(rhs, bars), collapse = " + ")), env = globalenv())
 
   # Names as in the output of lmer(), which can reorder X:Z as Z:X
   labels <- if (length(codes)) attr(stats::terms(stats::reformulate(codes)), "term.labels")
@@ -193,6 +204,15 @@ mixed_model <- function(m, outcome) {
     type = "fixed", group = NA_character_, term = c("(Intercept)", labels), term2 = NA_character_,
     value = c(sum_of("1"), vapply(canonical, sum_of, 1))
   )
+
+  # Thresholds take the place of the intercept
+  if (is_ordinal) {
+    cuts <- thresholds_of(m, outcome)
+    parameters <- rbind(
+      data.frame(type = "threshold", group = NA_character_, term = threshold_names(length(cuts)), term2 = NA_character_, value = cuts),
+      parameters[-1, ]
+    )
+  }
 
   # Covariances of the coefficients that vary at each level
   for (l in sort(unique(groups[is_group]))) {

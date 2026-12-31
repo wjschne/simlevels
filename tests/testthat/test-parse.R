@@ -52,7 +52,7 @@ test_that("terms given twice are refused", {
 })
 
 test_that("unsupported syntax is refused", {
-  expect_error(quiet(two("F =~ 1*X")), "Only `~` and `~~`")
+  expect_error(quiet(two("F =~ 1*X")), "Only `~`, `~~`, and `|`")
   expect_error(quiet(two("Y ~ 1*X\n b := 2")), "not supported")
   expect_error(quiet("group: a\n Y ~ 1*X"), "Only `level:`")
   expect_error(quiet("Y ~ 1*X"), "Start the model")
