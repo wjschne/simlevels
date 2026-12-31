@@ -91,8 +91,6 @@
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ .4*Vocab</span></span>
-<span><span class="st">  Reading ~~ .7*Reading</span></span>
-<span><span class="st">  Vocab   ~~ .8*Vocab</span></span>
 <span><span class="st">  mcar ~ -0.85*1</span></span>
 <span><span class="st">  mar  ~ -1*1 + 1*Vocab</span></span>
 <span><span class="st">  mnar ~ -1*1 + 1*Reading</span></span>
@@ -100,11 +98,14 @@
 <span><span class="st">  Reading ~ .2*Consc</span></span>
 <span><span class="st">  Reading ~~ .1*Reading</span></span>
 <span><span class="st">  Vocab   ~~ .2*Vocab</span></span>
-<span><span class="st">  Consc   ~~ 1*Consc</span></span>
-<span><span class="st">'</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mcar <span class="op">=</span> <span class="va">binomial</span>, mar <span class="op">=</span> <span class="va">binomial</span>, mnar <span class="op">=</span> <span class="va">binomial</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="st">'</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mcar <span class="op">=</span> <span class="va">binomial</span>, mar <span class="op">=</span> <span class="va">binomial</span>, mnar <span class="op">=</span> <span class="va">binomial</span><span class="op">)</span>, standardized <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Variances not specified, so assumed:</span></span>
-<span><span class="co">#&gt;   0 at the class level: mar, mcar, mnar</span></span></code></pre></div>
+<span><span class="co">#&gt;   0 at the class level: mar, mcar, mnar</span></span>
+<span><span class="co">#&gt; Residual variances that give normal variables a total variance of 1:</span></span>
+<span><span class="co">#&gt;   at the student level: Reading = 0.7, Vocab = 0.8</span></span>
+<span><span class="co">#&gt;   at the class level: Consc = 1</span></span></code></pre></div>
 </div>
+<p>With <code>standardized = TRUE</code>, vocabulary, conscientiousness, and reading each have a mean of 0 and a total variance of 1. The binary variables are not standardized.</p>
 <p>The equations of a binary variable are about the log odds that it is 1. Here, 1 means that the student’s reading score is missing:</p>
 <ul>
 <li>
@@ -215,14 +216,16 @@
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_class</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
-<span><span class="st">  Reading ~~ .9*Reading</span></span>
+<span><span class="st">  Reading ~ .4*Vocab</span></span>
 <span><span class="st">level: class</span></span>
 <span><span class="st">  Reading ~ .2*Consc</span></span>
 <span><span class="st">  Reading ~~ .1*Reading</span></span>
-<span><span class="st">  Consc     ~~ 1*Consc</span></span>
-<span><span class="st">  Resources ~~ 1*Resources</span></span>
+<span><span class="st">  Vocab   ~~ .2*Vocab</span></span>
 <span><span class="st">  no_response ~ -1*1 + -0.5*Resources</span></span>
-<span><span class="st">'</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>no_response <span class="op">=</span> <span class="va">binomial</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="st">'</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>no_response <span class="op">=</span> <span class="va">binomial</span><span class="op">)</span>, standardized <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Residual variances that give normal variables a total variance of 1:</span></span>
+<span><span class="co">#&gt;   at the student level: Reading = 0.7, Vocab = 0.8</span></span>
+<span><span class="co">#&gt;   at the class level: Consc = 1, Resources = 1</span></span>
 <span></span>
 <span><span class="va">d_class</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span><span class="va">m_class</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="fl">100</span>, student <span class="op">=</span> <span class="fl">20</span><span class="op">)</span>, errors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">d_class</span><span class="op">$</span><span class="va">Consc</span><span class="op">[</span><span class="va">d_class</span><span class="op">$</span><span class="va">no_response</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></code></pre></div>
@@ -234,7 +237,7 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">n_missing</span><span class="op">)</span></span>
 <span><span class="co">#&gt; n_missing</span></span>
 <span><span class="co">#&gt;  0 20 </span></span>
-<span><span class="co">#&gt; 68 32</span></span></code></pre></div>
+<span><span class="co">#&gt; 69 31</span></span></code></pre></div>
 </div>
 <p>A mixed model with <code>Consc</code> as a predictor would leave out all the students in these classes, including their reading scores.</p>
 </section><section class="section level2"><h2 id="dropout">Dropout<a class="anchor" aria-label="anchor" href="#dropout"></a>
@@ -308,10 +311,10 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">remaining</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   complete MAR MNAR</span></span>
 <span><span class="co">#&gt; 0      100 100  100</span></span>
-<span><span class="co">#&gt; 1      100  84   85</span></span>
-<span><span class="co">#&gt; 2      100  75   76</span></span>
-<span><span class="co">#&gt; 3      100  68   70</span></span>
-<span><span class="co">#&gt; 4      100  64   66</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      100  78   86</span></span>
+<span><span class="co">#&gt; 2      100  67   79</span></span>
+<span><span class="co">#&gt; 3      100  63   74</span></span>
+<span><span class="co">#&gt; 4      100  59   71</span></span></code></pre></div>
 </div>
 <p>The mean of the observed scores at each time:</p>
 <div class="cell">
@@ -319,11 +322,11 @@
 <code class="sourceCode R"><span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">growth_sets</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">Score</span>, <span class="va">x</span><span class="op">$</span><span class="va">time</span>, <span class="va">mean</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">observed</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   complete  MAR MNAR</span></span>
-<span><span class="co">#&gt; 0     50.3 50.3 50.3</span></span>
-<span><span class="co">#&gt; 1     52.5 53.0 53.6</span></span>
-<span><span class="co">#&gt; 2     54.1 55.0 55.4</span></span>
-<span><span class="co">#&gt; 3     56.5 57.9 57.8</span></span>
-<span><span class="co">#&gt; 4     58.5 60.1 60.3</span></span></code></pre></div>
+<span><span class="co">#&gt; 0     49.9 49.9 49.9</span></span>
+<span><span class="co">#&gt; 1     52.0 52.7 53.3</span></span>
+<span><span class="co">#&gt; 2     54.3 55.7 55.7</span></span>
+<span><span class="co">#&gt; 3     55.8 57.3 57.6</span></span>
+<span><span class="co">#&gt; 4     58.0 59.9 60.1</span></span></code></pre></div>
 </div>
 <p>In both incomplete data sets, the observed means go up too fast, because the people with low scores have left. Mixed models do better than the means:</p>
 <div class="cell">
@@ -338,8 +341,8 @@
 <span>  <span class="fl">2</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;             population complete   MAR  MNAR</span></span>
-<span><span class="co">#&gt; (Intercept)         50    50.31 50.29 50.53</span></span>
-<span><span class="co">#&gt; time                 2     2.03  2.03  2.25</span></span></code></pre></div>
+<span><span class="co">#&gt; (Intercept)         50    49.99 49.92 50.21</span></span>
+<span><span class="co">#&gt; time                 2     2.00  1.91  2.30</span></span></code></pre></div>
 </div>
 <p>With MAR dropout, the estimated growth is near the population value of 2, even though the observed means are misleading. The model uses each person’s earlier scores, and those are what dropout depends on. With MNAR dropout, the model overestimates growth.</p>
 </section></section><section class="section level2"><h2 id="ideas-for-a-simulation-study">Ideas for a simulation study<a class="anchor" aria-label="anchor" href="#ideas-for-a-simulation-study"></a>

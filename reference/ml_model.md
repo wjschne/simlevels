@@ -23,8 +23,8 @@ ml_model(m, family = NULL, standardized = FALSE)
 
 - standardized:
 
-  does every variable have a total variance of 1? Default is `FALSE`
-  (see Details).
+  does every normal variable have a total variance of 1? Default is
+  `FALSE` (see Details).
 
 ## Value
 
@@ -93,10 +93,10 @@ expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at
 a higher level yet, which would need their true cluster means.
 
-**Standardized models.** With `standardized = TRUE`, every variable has
-a mean of 0 and a total variance of 1, over the units of the level where
-it belongs. For example, the scores of students vary within and between
-classes, and the two variances add up to 1. Then
+**Standardized models.** With `standardized = TRUE`, every normal
+variable has a mean of 0 and a total variance of 1, over the units of
+the level where it belongs. For example, the scores of students vary
+within and between classes, and the two variances add up to 1. Then
 
 - The residual variance of each variable at the level where it belongs
   is solved for, so it cannot be specified. A message lists these
@@ -113,8 +113,14 @@ classes, and the two variances add up to 1. Then
 - It is an error if a variable's predictors and its variances at higher
   levels already give it a variance of more than 1.
 
-Standardized models cannot have intercepts, random slopes, products,
-powers, cluster sizes as predictors, or binary and count variables yet.
+The equations of standardized variables cannot have intercepts, random
+slopes, products, powers, or cluster sizes yet.
+
+Binary and count variables are not standardized. Their equations are
+about the log odds or the log of the mean, as always, and can have
+intercepts and random slopes. An effect on them is for a predictor that
+is 1 total standard deviation higher. They cannot predict standardized
+variables yet.
 
 **Cluster sizes** can be predictors. The number of students in a class
 is `n_student`, which belongs to the class level.

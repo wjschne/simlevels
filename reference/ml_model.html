@@ -66,7 +66,7 @@ variable (see Details). All other variables are normal.</p></dd>
 
 
 <dt id="arg-standardized">standardized<a class="anchor" aria-label="anchor" href="#arg-standardized"></a></dt>
-<dd><p>does every variable have a total variance of 1? Default
+<dd><p>does every normal variable have a total variance of 1? Default
 is <code>FALSE</code> (see Details).</p></dd>
 
 </dl></div>
@@ -105,7 +105,7 @@ and sqrt for <code>poisson</code>.</p>
 expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at a
 higher level yet, which would need their true cluster means.</p>
-<p><strong>Standardized models.</strong> With <code>standardized = TRUE</code>, every variable has a mean
+<p><strong>Standardized models.</strong> With <code>standardized = TRUE</code>, every normal variable has a mean
 of 0 and a total variance of 1, over the units of the level where it belongs.
 For example, the scores of students vary within and between classes, and the
 two variances add up to 1. Then</p><ul><li><p>The residual variance of each variable at the level where it belongs is
@@ -118,8 +118,12 @@ Software that standardizes each level separately, such as Mplus, gives
 different values.</p></li>
 <li><p>It is an error if a variable's predictors and its variances at higher
 levels already give it a variance of more than 1.</p></li>
-</ul><p>Standardized models cannot have intercepts, random slopes, products, powers,
-cluster sizes as predictors, or binary and count variables yet.</p>
+</ul><p>The equations of standardized variables cannot have intercepts, random slopes,
+products, powers, or cluster sizes yet.</p>
+<p>Binary and count variables are not standardized. Their equations are about
+the log odds or the log of the mean, as always, and can have intercepts and
+random slopes. An effect on them is for a predictor that is 1 total standard
+deviation higher. They cannot predict standardized variables yet.</p>
 <p><strong>Cluster sizes</strong> can be predictors. The number of students in a class is
 <code>n_student</code>, which belongs to the class level.</p>
 <p><strong>Defaults.</strong> Means are 0. Variances are 1, except those of random

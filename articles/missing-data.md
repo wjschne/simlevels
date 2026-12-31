@@ -31,8 +31,6 @@ kind of missing data:
 m <- ml_model('
 level: student
   Reading ~ .4*Vocab
-  Reading ~~ .7*Reading
-  Vocab   ~~ .8*Vocab
   mcar ~ -0.85*1
   mar  ~ -1*1 + 1*Vocab
   mnar ~ -1*1 + 1*Reading
@@ -40,11 +38,17 @@ level: class
   Reading ~ .2*Consc
   Reading ~~ .1*Reading
   Vocab   ~~ .2*Vocab
-  Consc   ~~ 1*Consc
-', family = list(mcar = binomial, mar = binomial, mnar = binomial))
+', family = list(mcar = binomial, mar = binomial, mnar = binomial), standardized = TRUE)
 #> Variances not specified, so assumed:
 #>   0 at the class level: mar, mcar, mnar
+#> Residual variances that give normal variables a total variance of 1:
+#>   at the student level: Reading = 0.7, Vocab = 0.8
+#>   at the class level: Consc = 1
 ```
+
+With `standardized = TRUE`, vocabulary, conscientiousness, and reading
+each have a mean of 0 and a total variance of 1. The binary variables
+are not standardized.
 
 The equations of a binary variable are about the log odds that it is 1.
 Here, 1 means that the student’s reading score is missing:
@@ -196,14 +200,16 @@ classes with fewer resources are less likely to respond:
 
 m_class <- ml_model('
 level: student
-  Reading ~~ .9*Reading
+  Reading ~ .4*Vocab
 level: class
   Reading ~ .2*Consc
   Reading ~~ .1*Reading
-  Consc     ~~ 1*Consc
-  Resources ~~ 1*Resources
+  Vocab   ~~ .2*Vocab
   no_response ~ -1*1 + -0.5*Resources
-', family = list(no_response = binomial))
+', family = list(no_response = binomial), standardized = TRUE)
+#> Residual variances that give normal variables a total variance of 1:
+#>   at the student level: Reading = 0.7, Vocab = 0.8
+#>   at the class level: Consc = 1, Resources = 1
 
 d_class <- sim_multilevel(m_class, n = list(class = 100, student = 20), errors = FALSE)
 d_class$Consc[d_class$no_response == 1] <- NA
@@ -217,7 +223,7 @@ n_missing <- tapply(is.na(d_class$Consc), d_class$class, sum)
 table(n_missing)
 #> n_missing
 #>  0 20 
-#> 68 32
+#> 69 31
 ```
 
 A mixed model with `Consc` as a predictor would leave out all the
@@ -316,10 +322,10 @@ remaining <- sapply(growth_sets, \(x) tapply(!is.na(x$Score), x$time, mean))
 round(100 * remaining)
 #>   complete MAR MNAR
 #> 0      100 100  100
-#> 1      100  84   85
-#> 2      100  75   76
-#> 3      100  68   70
-#> 4      100  64   66
+#> 1      100  78   86
+#> 2      100  67   79
+#> 3      100  63   74
+#> 4      100  59   71
 ```
 
 The mean of the observed scores at each time:
@@ -329,11 +335,11 @@ The mean of the observed scores at each time:
 observed <- sapply(growth_sets, \(x) tapply(x$Score, x$time, mean, na.rm = TRUE))
 round(observed, 1)
 #>   complete  MAR MNAR
-#> 0     50.3 50.3 50.3
-#> 1     52.5 53.0 53.6
-#> 2     54.1 55.0 55.4
-#> 3     56.5 57.9 57.8
-#> 4     58.5 60.1 60.3
+#> 0     49.9 49.9 49.9
+#> 1     52.0 52.7 53.3
+#> 2     54.3 55.7 55.7
+#> 3     55.8 57.3 57.6
+#> 4     58.0 59.9 60.1
 ```
 
 In both incomplete data sets, the observed means go up too fast, because
@@ -352,8 +358,8 @@ round(
   2
 )
 #>             population complete   MAR  MNAR
-#> (Intercept)         50    50.31 50.29 50.53
-#> time                 2     2.03  2.03  2.25
+#> (Intercept)         50    49.99 49.92 50.21
+#> time                 2     2.00  1.91  2.30
 ```
 
 With MAR dropout, the estimated growth is near the population value of
