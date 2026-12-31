@@ -110,7 +110,8 @@ data.frame(
 - [Getting
   started](https://wjschne.github.io/simlevels/articles/simlevels.html):
   cluster sizes that vary, path models, three levels, growth over time,
-  binary and count outcomes, standardized models, and simulation studies
+  autocorrelated residuals, binary and count outcomes, standardized
+  models, and simulation studies
 - [From item scores to multilevel
   models](https://wjschne.github.io/simlevels/articles/item-scores.html):
   add measurement error by simulating the items of a test

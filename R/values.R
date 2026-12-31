@@ -67,6 +67,9 @@ check_can_supply <- function(x, what, m) {
     stop_model(what, ": `", x, "` has an equation in the model, so its values cannot be supplied. ",
                "Remove the equation or the values.")
   }
+  if (x %in% m$ar$name) {
+    stop_model(what, ": `", x, "` has an autocorrelation in the model, so its values cannot be supplied.")
+  }
   for (l in m$levels) {
     s <- m$cov[[l]]
     if (!x %in% rownames(s)) next

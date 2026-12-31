@@ -73,7 +73,8 @@ None.
 - [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
 - [ ] Latent variables (`=~`)
 - [x] **Evaluate** whether to integrate with mirt, mirtverse, or both, so that item scores can be generated (2026-12-30). No integration is needed: `mirt::simdata()` takes simulated variables in its `Theta` argument (trial: `dev/checks/mirt_trial.R`). `vignette("item-scores")` shows the whole process. mirtverse is for analysis and reporting, judging by its description and function list, so it was not tried
-- [ ] Autocorrelated residuals for longitudinal data
+- [x] Autocorrelated residuals for longitudinal data (MOD-12, 2026-12-31): `ar(.5)` by order, or `ar(.5, time)` by time. `nlme::lme()` recovers the values (`dev/checks/autocorrelation.R`)
+- [ ] Other residual structures (e.g., moving average, or variances that change over time)
 - [ ] Cross-classified and multiple-membership data. The nesting rule in ARCHITECTURE assumes that each unit has one parent, so this would be a real redesign
 
 ---

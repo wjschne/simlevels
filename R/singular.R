@@ -46,6 +46,8 @@ outcome_risk <- function(m, outcome, data, eta = NULL) {
   s2 <- m$cov[[l0]][outcome, outcome]
   random <- Filter(\(x) x$level > l0, expand_outcome(m, outcome)$random)
   f <- m$family[m$family$name == outcome, ]
+  # The approximation is for independent residuals
+  if (any(m$ar$name %in% c(outcome, vapply(random, `[[`, "", "name")))) return(NULL)
   if (!length(random) || (s2 == 0 && !nrow(f))) return(NULL)
   # What each unit says about the outcome's mean, or its linear predictor
   weight <- if (nrow(f)) unit_information(eta, f) else rep(1 / s2, length(data[[outcome]]))

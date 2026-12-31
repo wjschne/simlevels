@@ -112,9 +112,11 @@ model_rows <- function(m, label) {
     for (q in quantities) {
       own <- terms[terms$outcome == q, ]
       variance <- here$value[here$outcome == q & here$type == "variance"]
+      autocorrelation <- here$value[here$outcome == q & here$type == "autocorrelation"]
       # Without predictors, the SD is that of the variable or random effect
       if (!nrow(own)) {
         add(paste0(label(q), " (*SD*)"), format_value(sqrt(variance)), 1)
+        if (length(autocorrelation)) add("Autocorrelation", format_correlation(autocorrelation), 2)
         next
       }
       add(label(q), indent = 1)
@@ -128,6 +130,7 @@ model_rows <- function(m, label) {
         )
       }
       if (length(variance)) add("Residual (*SD*)", format_value(sqrt(variance)), 2)
+      if (length(autocorrelation)) add("Residual autocorrelation", format_correlation(autocorrelation), 2)
     }
     s <- m$cov[[l]]
     for (i in which(here$type == "covariance")) {
@@ -156,13 +159,20 @@ outcome_rows <- function(m, outcome, label) {
     for (i in which(p$group %in% g)) {
       add(
         if (p$type[i] == "variance") label(p$term[i])
+        else if (p$type[i] == "autocorrelation") paste0("Autocorrelation (", label(p$term[i]), ")")
         else paste0("*r* (", label(p$term[i]), ", ", label(p$term2[i]), ")"),
         p$text[i],
         2
       )
     }
   }
-  if ("Residual" %in% p$group) add(if (has_random) "Residual" else "Residual (*SD*)", p$text[p$group %in% "Residual"], has_random)
+  for (i in which(p$group %in% "Residual")) {
+    add(
+      if (p$type[i] == "autocorrelation") "Residual autocorrelation" else if (has_random) "Residual" else "Residual (*SD*)",
+      p$text[i],
+      has_random
+    )
+  }
   do.call(rbind, out)
 }
 
@@ -184,6 +194,7 @@ population_beside <- function(m, outcome, fit, labels, ...) {
   check_outcome(m, outcome)
   check_scale(m, outcome, fit)
   p <- mixed_scale(suppressMessages(get_parameters(m, outcome)))
+  p <- p[p$type != "autocorrelation", ]
   out <- apa7::apa_parameters(fit, labels = labels[names(labels) %in% all.vars(stats::formula(fit))], ...)
   if (!"*B*" %in% names(out)) {
     stop_model("The table of `fit` needs its column of coefficients, `*B*`.")
@@ -240,6 +251,8 @@ mixed_scale <- function(p) {
   p$text <- p$value
   p$text[is_variance] <- sqrt(p$value[is_variance])
   p$text <- format_value(p$text)
+  is_ar <- p$type == "autocorrelation"
+  if (any(is_ar)) p$text[is_ar] <- format_correlation(p$value[is_ar])
   sd_of <- \(g, x) sqrt(p$value[p$type == "variance" & p$group %in% g & p$term %in% x])
   for (i in which(p$type == "covariance")) {
     p$text[i] <- format_correlation(p$value[i] / (sd_of(p$group[i], p$term[i]) * sd_of(p$group[i], p$term2[i])))

@@ -1,6 +1,6 @@
 # simlevels architecture
 
-How model text becomes data. Built so far: `parse.R`, `model.R`, `family.R`, `standardize.R`, `moments.R`, `sizes.R`, `values.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
+How model text becomes data. Built so far: `parse.R`, `model.R`, `family.R`, `standardize.R`, `moments.R`, `sizes.R`, `values.R`, `autocorrelation.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
 
 ## The shape of it
 
@@ -45,6 +45,7 @@ An `ml_model` holds what the text said, so every later step reads the same table
 - `levels`: names, lowest first
 - `terms`: one row per term: level, outcome, value or slope, and the variables multiplied
 - `cov`: one residual covariance matrix per level
+- `ar`: one row per autocorrelation, with its level, variable, value, and time variable (MOD-12)
 - `variables`: each variable, random slope, and size used, with the level where it belongs
 - `assumed`: the variances that were not specified
 - `family`: one row per binary or count variable, with its family and link
@@ -80,6 +81,7 @@ Sizes are made from the top down. A function in `n` receives the number of paren
 | `standardize.R` | Standardized models: checks, and the residual variances and intercepts that give every variable a total variance of 1 and a mean of 0 |
 | `moments.R` | Exact means and variances: variables as polynomials in the residuals. Used only for standardized models |
 | `sizes.R` | `n` to nested IDs |
+| `autocorrelation.R` | `ar()`: reading it, checks, and `ar_series()`, which turns independent normal variables into autocorrelated residuals. `sim_once()` calls it when a residual is first needed, because it may need times |
 | `values.R` | Supplied values: checks, and one value for each unit. In `sim_once()`, they take the place of the rule |
 | `simulate.R` | `sim_multilevel()` and the rule above |
 | `singular.R` | `warn_singular()`: the chance of a singular fit, from the model and one data set. Uses `expand_outcome()` |

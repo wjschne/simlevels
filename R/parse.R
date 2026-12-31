@@ -4,7 +4,8 @@
 #' Read model syntax
 #'
 #' @param text model syntax as a single string
-#' @returns A list with `levels` (names, lowest first) and `terms`, a data
+#' @returns A list with `levels` (names, lowest first), `ar` (a data frame of
+#'   autocorrelations; see `read_ars()`), and `terms`, a data
 #'   frame with one row per term: `level` (number), `lhs`, `type` (`"path"` or
 #'   `"cov"`), `value` (`NA` for a random slope), `cor` (is `value` a
 #'   correlation?), `slope` (`""` if none), and `vars` (a list of the variables
@@ -14,7 +15,8 @@ parse_model <- function(text) {
   text <- gsub("[#!][^\n]*", "", text)
   check_text(text)
   cors <- extract_cors(text)
-  p <- run_lavaan_parser(cors$text)
+  ars <- extract_ars(cors$text)
+  p <- run_lavaan_parser(ars$text)
   for (column in c("fixed", "label", "rv")) {
     if (is.null(p[[column]])) p[[column]] <- ""
   }
@@ -30,6 +32,8 @@ parse_model <- function(text) {
 
   p$level <- cumsum(is_header)
   p <- p[!is_header, , drop = FALSE]
+  ar <- read_ars(p, ars$values, levels)
+  p <- p[!p$rhs %in% ars$values$key, , drop = FALSE]
   shown <- paste0(p$lhs, " ", ifelse(p$op == "~1", "~ 1", paste(p$op, p$rhs)))
   bad <- !p$op %in% c("~", "~1", "~~")
   if (any(bad)) {
@@ -97,7 +101,7 @@ parse_model <- function(text) {
     stop_model("A product cannot have a variance or covariance. Use it in an equation (`~`).")
   }
   check_repeated_terms(terms, levels)
-  list(levels = levels, terms = terms)
+  list(levels = levels, terms = terms, ar = ar)
 }
 
 # lavaan warns about text it reads differently from how it was written (e.g.,

@@ -58,7 +58,8 @@
 #' `lme4::lmer()` or `lme4::glmer()`, and is worked out from the first data set. The data are not
 #' affected. To turn off only this warning, use
 #' `suppressWarnings(..., classes = "simlevels_singular")`. There is no check
-#' with `center = TRUE`, or of clusters that all have one unit.
+#' with `center = TRUE`, of clusters that all have one unit, or of outcomes with
+#' autocorrelated residuals.
 #'
 #' **Many data sets.** `reps` data sets are held in memory at once. For large
 #' studies, use `errors = FALSE`, or simulate in batches.
@@ -177,6 +178,7 @@ make_plan <- function(m, errors) {
   plan <- list(
     levels = levels, home = home, is_size = is_size, equations = equations,
     roots = lapply(m$cov, cov_root),
+    ar = lapply(levels, \(l) ar_sets(m$cov[[l]], m$ar[m$ar$level == l, ])),
     # In an order that does not depend on the user's (MOD-6)
     family = split(m$family, m$family$name)[sort(m$family$name, method = "radix")],
     variables = v$name[v$type == "variable"]
@@ -249,7 +251,11 @@ sim_once <- function(plan, n, center, min_size) {
   # not matter (MOD-6)
   residuals <- lapply(seq_len(top), function(l) {
     k <- ncol(plan$roots[[l]])
-    matrix(stats::rnorm(units$units[l] * k), ncol = k) %*% plan$roots[[l]]
+    z <- matrix(stats::rnorm(units$units[l] * k), ncol = k)
+    if (is.null(plan$ar[[l]])) return(z %*% plan$roots[[l]])
+    # Autocorrelations can depend on times, so ar_series() uses these later
+    colnames(z) <- unlist(lapply(plan$ar[[l]], `[[`, "names"))
+    z
   })
 
   uniform <- lapply(plan$family, \(f) stats::runif(units$units[plan$home[[f$name]]]))
@@ -269,12 +275,22 @@ sim_once <- function(plan, n, center, min_size) {
   }
   from_above <- \(x, l) x[units$parent[[l]]]
 
+  residual <- function(q, l) {
+    if (is.null(plan$ar[[l]])) return(residuals[[l]][, q])
+    i <- which(vapply(plan$ar[[l]], \(set) q %in% set$names, NA))
+    memo(paste("residual", l, i), function() {
+      set <- plan$ar[[l]][[i]]
+      cluster <- if (l < top) units$parent[[l]] else rep(1L, units$units[l])
+      time <- if (any(nzchar(set$time))) value(set$time, l)
+      ar_series(residuals[[l]][, set$names, drop = FALSE], set, cluster, time, levels[l])
+    })[, q]
+  }
   value <- function(q, l) {
     if (plan$is_size[[q]]) return(units$size[[l - 1L]])
     if (!is.null(supplied[[q]])) return(supplied[[q]])
     memo(paste("value", l, q), function() {
       out <- if (l < top) from_above(value(q, l + 1L), l) else numeric(units$units[l])
-      if (q %in% colnames(residuals[[l]])) out <- out + residuals[[l]][, q]
+      if (q %in% colnames(residuals[[l]])) out <- out + residual(q, l)
       for (term in plan$equations[[l]][[q]]) {
         b <- if (nzchar(term$slope)) from_above(value(term$slope, l + 1L), l) else term$value
         for (x in term$vars) b <- b * predictor(x, l)
@@ -331,7 +347,7 @@ sim_once <- function(plan, n, center, min_size) {
       data[[e$column]] <- eta[[e$name]]
       next
     }
-    x <- if (e$what == "value") value(e$name, e$level) else residuals[[e$level]][, e$name]
+    x <- if (e$what == "value") value(e$name, e$level) else residual(e$name, e$level)
     data[[e$column]] <- x[position[[e$level]]]
   }
   list(data = data, eta = eta, rows = units$units[1], changes = units$changes)

@@ -29,6 +29,7 @@ An object of class \code{ml_model}: a list with
 where each belongs
 \item \code{terms}: a tibble with one row for each term of the equations
 \item \code{cov}: a list of the covariance matrix of the residuals at each level
+\item \code{ar}: a tibble of the autocorrelations of residuals
 \item \code{assumed}: a tibble of the variances that were not specified
 \item \code{family}: a tibble of the binary and count variables
 \item \code{standardized}: is the model standardized?
@@ -54,6 +55,7 @@ to highest. Each starts with the name of its level (e.g., \code{level: student})
    \code{Y ~~ 2*Y} \tab Variance, or residual variance if \code{Y} has predictors \cr
    \code{Y ~~ 0.3*X} \tab Covariance (of residuals) \cr
    \code{Y ~~ cor(.3)*X} \tab Correlation (of residuals). This is not lavaan syntax. \cr
+   \code{Y ~~ ar(.5)*Y} \tab Autocorrelation (of residuals). This is not lavaan syntax. \cr
 }
 
 
@@ -80,6 +82,24 @@ These variables have no residual variance, because it depends on the
 expected value. They can have random intercepts and slopes, and they can
 predict other variables at their own level. They cannot be predictors at a
 higher level yet, which would need their true cluster means.
+
+\strong{Autocorrelated residuals.} In longitudinal data, residuals that are close
+in time are often alike. With \code{Y ~~ 2*Y + ar(.5)*Y}, the residuals of \code{Y}
+have a variance of 2, and
+\itemize{
+\item those of neighboring units correlate .5, those that are 2 units apart
+correlate .5^2 = .25, and so on. The units are in the order of the rows,
+within each cluster of the level above.
+\item with a time variable, as in \code{ar(.5, time)}, residuals correlate .5 if they
+are 1 unit of time apart, and .5^3 = .125 if they are 3 apart. This suits
+occasions that are not evenly spaced. The time variable must have
+different values within each cluster.
+}
+
+This is a first-order autoregressive structure. It does not change the
+variance of the residuals. Random intercepts and slopes can have it, too, at
+the level where they vary. At the highest level, all the units are one
+series.
 
 \strong{Standardized models.} With \code{standardized = TRUE}, every normal variable has a mean
 of 0 and a total variance of 1, over the units of the level where it belongs.

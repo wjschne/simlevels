@@ -23,6 +23,7 @@ Suggests:
     lme4,
     lmerTest,
     mirt,
+    nlme,
     pbkrtest,
     quarto,
     testthat (>= 3.0.0)

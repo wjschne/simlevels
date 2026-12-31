@@ -107,7 +107,8 @@ an approximation for the model in \code{\link[=get_formula]{get_formula()}}, fit
 \code{lme4::lmer()} or \code{lme4::glmer()}, and is worked out from the first data set. The data are not
 affected. To turn off only this warning, use
 \code{suppressWarnings(..., classes = "simlevels_singular")}. There is no check
-with \code{center = TRUE}, or of clusters that all have one unit.
+with \code{center = TRUE}, of clusters that all have one unit, or of outcomes with
+autocorrelated residuals.
 
 \strong{Many data sets.} \code{reps} data sets are held in memory at once. For large
 studies, use \code{errors = FALSE}, or simulate in batches.

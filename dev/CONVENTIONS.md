@@ -26,7 +26,7 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 
 ## Models
 
-**MOD-1: Model text is lavaan syntax, and means the same thing**, except for `cor()` and MOD-5. Levels run from lowest to highest.
+**MOD-1: Model text is lavaan syntax, and means the same thing**, except for `cor()`, `ar()` (MOD-12), and MOD-5. Levels run from lowest to highest.
 
 **MOD-2: A variable belongs to the lowest level where it appears.** Its equations at higher levels describe its random intercept there. *Prototype.*
 
@@ -57,6 +57,14 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 - Effects are in total *SD* units, which the help page must say, because software that standardizes each level separately (e.g., Mplus) gives different values.
 
 **MOD-10: Values can be supplied for variables that the model says nothing about but their effects.** An equation, variance, or covariance of a supplied variable is an error, not ignored. A function is called once for each cluster of the level above, so that it can give times and balanced assignment within clusters, and once at the highest level. Supplied values are never centered, and their true cluster means are not known, so they cannot be predictors above their own level. They can be named in `supplied` in `ml_model()`, which leaves their variances out of the model, and then `values` must have them. That is optional except in standardized models.
+
+**MOD-12: `Y ~~ ar(.5)*Y` makes the residuals of `Y` at that level a first-order autoregressive series** within each cluster of the level above, or one series at the highest level (decided 2026-12-31). *Checked in `dev/checks/autocorrelation.R`.*
+
+- It is in the text, beside the variance, because it is about the residuals. It is our second extension to lavaan syntax.
+- `ar(.5)` goes by the order of the rows, as `nlme::corAR1()` does. `ar(.5, time)` goes by the differences in a variable of the same level, as `nlme::corCAR1()` does, and cannot be negative. Two units with the same time are an error.
+- The variances and correlations of the residuals of one unit are not changed by it, so standardized models have the same solution (MOD-9). Correlations that are not possible with the autocorrelations are an error.
+- Models without `ar()` give the same data as before, for the same random seed.
+- lme4 cannot estimate it, so `get_formula()` says that the formula leaves it out, and there is no warning about singular fits for these outcomes.
 
 **MOD-11: Families are part of the model but not of its text.** They go in `family` in `ml_model()`, with R's family objects, so that the text stays lavaan syntax (MOD-1) and every function that reads a model knows them.
 
@@ -98,11 +106,11 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 
 **DESC-4: Tables show *SD*s and correlations**, as apa7 does, although models and `get_parameters()` have variances and covariances. Slopes are labeled by their predictors (*Vocab slope*). Population values are put beside estimates only if the family and link of the fit are those of the model, because otherwise they would have different scales.
 
-**DESC-3: LaTeX notation:** subscripts *i*, *j*, *k*... from the lowest level; random intercepts *b*, random effects *u*, residuals *e*, and true cluster means *mu*, with the variable's name in the subscript before the letters. Superscripts are only powers. With `numbered = TRUE`, the outcome's coefficients are *beta* and its random effects *u*, with a number for each level above the outcome's: 0 for an intercept, and 1, 2, ... for the random slopes of an equation. That needs one outcome, because numbers do not say whose they are. Combined equations with more than five terms have the random effects and residual on a second line.
+**DESC-3: LaTeX notation:** subscripts *i*, *j*, *k*... from the lowest level; random intercepts *b*, random effects *u*, residuals *e*, and true cluster means *mu*, with the variable's name in the subscript before the letters. Another unit of the same cluster has a prime (*i*′). Superscripts are only powers. With `numbered = TRUE`, the outcome's coefficients are *beta* and its random effects *u*, with a number for each level above the outcome's: 0 for an intercept, and 1, 2, ... for the random slopes of an equation. That needs one outcome, because numbers do not say whose they are. Combined equations with more than five terms have the random effects and residual on a second line.
 
 ## Working with other packages
 
-**PKG-1: ggdiagram, apa7, lme4, and mirt are in Suggests.** Simulating must not need them.
+**PKG-1: ggdiagram, apa7, lme4, mirt, and nlme are in Suggests.** Simulating must not need them.
 
 **PKG-2: Functions return numbers, not formatted text,** except `apa_population()`. apa7 does the formatting and ggdiagram the drawing.
 

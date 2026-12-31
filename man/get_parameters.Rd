@@ -18,20 +18,22 @@ with the columns
 \itemize{
 \item \code{level}: name of the level
 \item \code{outcome}: the variable or random slope that the equation is about
-\item \code{type}: \code{"mean"} (or intercept), \code{"effect"}, \code{"variance"}, or
-\code{"covariance"}. Variances and covariances are of residuals if the outcome
+\item \code{type}: \code{"mean"} (or intercept), \code{"effect"}, \code{"variance"},
+\code{"covariance"}, or \code{"autocorrelation"}. Variances and covariances are of residuals if the outcome
 has predictors.
-\item \code{term}: the predictor, or the other variable of a covariance
+\item \code{term}: the predictor, the other variable of a covariance, or the time
+variable of an autocorrelation
 \item \code{value}
 }
 
 If \code{outcome} is a variable, it has one row for each parameter of the model
 in \code{\link[=get_formula]{get_formula()}}, named as lme4 names them, with the columns
 \itemize{
-\item \code{type}: \code{"fixed"}, \code{"variance"}, or \code{"covariance"}
+\item \code{type}: \code{"fixed"}, \code{"variance"}, \code{"covariance"}, or \code{"autocorrelation"}
 \item \code{group}: level of a random effect, or \code{"Residual"}. Binary and count
 outcomes have no residual variance.
-\item \code{term}: the term, and \code{term2} for the second term of a covariance
+\item \code{term}: the term, and \code{term2} for the second term of a covariance or the
+time variable of an autocorrelation
 \item \code{value}
 }
 }

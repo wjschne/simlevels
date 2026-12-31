@@ -197,6 +197,7 @@ make_notation <- function(m, numbered = FALSE) {
     paste0(value(q, l), " &\\sim \\text{", if (is_binary) "Bernoulli" else "Poisson", "}(", mean, ") \\\\\n", linked)
   }
   list(
+    index = index,
     base = base,
     left = left,
     above = above,
@@ -257,15 +258,7 @@ latex_residuals <- function(m, notation, l) {
   vary <- intersect(m$variables$name, rownames(s)[diag(s) > 0])
   s <- s[vary, vary, drop = FALSE]
   out <- character()
-  while (length(vary)) {
-    # Everything connected with the first by covariances
-    set <- vary[1]
-    repeat {
-      more <- vary[colSums(s[set, vary, drop = FALSE] != 0) > 0]
-      if (length(union(set, more)) == length(set)) break
-      set <- union(set, more)
-    }
-    set <- intersect(vary, set)
+  for (set in residual_sets(s, vary)) {
     symbols <- vapply(set, notation$residual, "", l = l)
     out <- c(out, if (length(set) == 1) {
       paste0(symbols, " &\\sim N(0, ", latex_number(s[set, set]), ")")
@@ -274,7 +267,19 @@ latex_residuals <- function(m, notation, l) {
       rows <- apply(s[set, set], 1, \(x) paste(latex_number(x), collapse = " & "))
       paste0(column(symbols), " &\\sim N\\left(", column(rep("0", length(set))), ", ", column(rows), "\\right)")
     })
-    vary <- setdiff(vary, set)
+    ar <- m$ar[m$ar$level == m$levels[l] & m$ar$name %in% set, ]
+    # Another unit of the same cluster has a prime on its first letter
+    index <- notation$index(l)
+    prime <- \(x) sub(paste0(index, "\\}$"), paste0(substr(index, 1, 1), "'", substring(index, 2), "}"), x)
+    for (i in seq_len(NROW(ar))) {
+      e <- symbols[[ar$name[i]]]
+      time <- if (nzchar(ar$time[i])) notation$value(ar$time[i], l)
+      distance <- if (is.null(time)) c(substr(index, 1, 1), paste0(substr(index, 1, 1), "'")) else c(time, prime(time))
+      out <- c(out, paste0(
+        "\\text{cor}(", e, ", ", prime(e), ") &= ", if (ar$value[i] < 0) paste0("(", latex_number(ar$value[i]), ")") else latex_number(ar$value[i]),
+        "^{|", distance[1], " - ", distance[2], "|}"
+      ))
+    }
   }
   out
 }

@@ -21,6 +21,7 @@ has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
 has_apa7 <- requireNamespace("apa7", quietly = TRUE)
 has_table_fit <- has_apa7 && all(vapply(c("lme4", "lmerTest", "pbkrtest"), requireNamespace, NA, quietly = TRUE))
 has_lme4 <- requireNamespace("lme4", quietly = TRUE)
+has_nlme <- requireNamespace("nlme", quietly = TRUE)
 set.seed(2026)
 ```
 
@@ -351,6 +352,47 @@ An entry in `values` can be
 - a function that is given the number of units in a cluster and returns a value for each
 
 If people have different numbers of occasions, use a function for the times: `time = \(k) seq_len(k) - 1`. The function is called once for each person. A variable at the highest level, such as `treatment`, has no clusters above it, so its function is called once, for all of the people.
+
+## Autocorrelated residuals
+
+A person who scores higher than expected on one occasion often does so on the next one, too. To make residuals that are close in time alike, add `ar()` to the residual variance:
+
+```{r}
+#| label: autocorrelated
+m_ar <- ml_model('
+level: occasion
+  Score ~ rv("s_time")*time
+  Score ~~ 9*Score + ar(.5, time)*Score
+level: person
+  Score  ~ 50*1
+  s_time ~ 2*1
+  Score  ~~ 25*Score
+  s_time ~~ 1*s_time
+', supplied = "time")
+d_ar <- sim_multilevel(
+  m_ar,
+  n = list(person = 200, occasion = 6),
+  values = list(time = c(0, 1, 2, 4, 6, 9))
+)
+```
+
+With `ar(.5, time)`, residuals that are 1 unit of time apart correlate .5, those that are 2 apart correlate .5² = .25, and those that are 3 apart correlate .5³ = `r .5^3`. The residual variance is still 9. If you leave out the time variable, as in `ar(.5)`, the residuals of neighboring occasions correlate .5, however far apart they are in time.
+
+lme4 cannot estimate autocorrelations, but the nlme package can. Its `corCAR1()` goes with `ar(.5, time)`, and its `corAR1()` with `ar(.5)`:
+
+```{r}
+#| label: autocorrelated-fit
+#| eval: !expr has_nlme
+fit_ar <- nlme::lme(
+  Score ~ time,
+  random = ~ time | person,
+  correlation = nlme::corCAR1(form = ~ time | person),
+  data = d_ar
+)
+coef(fit_ar$modelStruct$corStruct, unconstrained = FALSE)
+```
+
+The estimate is near the population value of .5. A model without the autocorrelation would estimate the average growth well, but it would mistake some of the autocorrelation for differences between people, and overestimate the variances of the random intercepts and slopes.
 
 # Binary and count outcomes
 

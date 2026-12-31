@@ -21,6 +21,7 @@
 #' | `Y ~~ 2*Y` | Variance, or residual variance if `Y` has predictors |
 #' | `Y ~~ 0.3*X` | Covariance (of residuals) |
 #' | `Y ~~ cor(.3)*X` | Correlation (of residuals). This is not lavaan syntax. |
+#' | `Y ~~ ar(.5)*Y` | Autocorrelation (of residuals). This is not lavaan syntax. |
 #'
 #' To subtract, add a negative value: `Y ~ 10*1 + -4*X`.
 #'
@@ -45,6 +46,23 @@
 #' expected value. They can have random intercepts and slopes, and they can
 #' predict other variables at their own level. They cannot be predictors at a
 #' higher level yet, which would need their true cluster means.
+#'
+#' **Autocorrelated residuals.** In longitudinal data, residuals that are close
+#' in time are often alike. With `Y ~~ 2*Y + ar(.5)*Y`, the residuals of `Y`
+#' have a variance of 2, and
+#'
+#' * those of neighboring units correlate .5, those that are 2 units apart
+#'   correlate .5^2 = .25, and so on. The units are in the order of the rows,
+#'   within each cluster of the level above.
+#' * with a time variable, as in `ar(.5, time)`, residuals correlate .5 if they
+#'   are 1 unit of time apart, and .5^3 = .125 if they are 3 apart. This suits
+#'   occasions that are not evenly spaced. The time variable must have
+#'   different values within each cluster.
+#'
+#' This is a first-order autoregressive structure. It does not change the
+#' variance of the residuals. Random intercepts and slopes can have it, too, at
+#' the level where they vary. At the highest level, all the units are one
+#' series.
 #'
 #' **Standardized models.** With `standardized = TRUE`, every normal variable has a mean
 #' of 0 and a total variance of 1, over the units of the level where it belongs.
@@ -108,6 +126,7 @@
 #'   where each belongs
 #' * `terms`: a tibble with one row for each term of the equations
 #' * `cov`: a list of the covariance matrix of the residuals at each level
+#' * `ar`: a tibble of the autocorrelations of residuals
 #' * `assumed`: a tibble of the variances that were not specified
 #' * `family`: a tibble of the binary and count variables
 #' * `standardized`: is the model standardized?
@@ -174,7 +193,9 @@ read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE, s
   parsed <- parse_model(m)
   levels <- parsed$levels
   terms <- parsed$terms
-  variables <- find_variables(terms, levels)
+  ar <- parsed$ar
+  variables <- find_variables(terms, levels, ar)
+  check_ar_times(ar, variables, levels)
   family <- check_family(family, variables)
   supplied <- check_supplied(supplied, variables)
   if (standardized) check_standardized(terms, variables, levels, family$name, supplied)
@@ -183,12 +204,14 @@ read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE, s
   assumed <- do.call(rbind, lapply(covs, attr, "assumed"))
   is_cor <- lapply(covs, attr, "is_cor")
   covs <- lapply(covs, \(s) structure(s, assumed = NULL, is_cor = NULL))
-  check_loops(terms, variables, levels, family$name, supplied)
+  times <- lapply(seq_along(levels), \(l) ar_sets(covs[[l]], ar[ar$level == l, ]))
+  check_loops(terms, variables, levels, family$name, supplied, times)
 
   paths <- terms[terms$type == "path", c("level", "lhs", "value", "slope", "vars")]
   paths$level <- levels[paths$level]
   names(paths)[2] <- "outcome"
   variables$level <- levels[variables$level]
+  ar$level <- levels[ar$level]
   if (standardized) {
     solved <- assumed$name %in% standardized_names(variables, c(family$name, supplied)) &
       assumed$level == variables$level[match(assumed$name, variables$name)]
@@ -200,6 +223,7 @@ read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE, s
       variables = tibble::as_tibble(variables),
       terms = tibble::as_tibble(paths),
       cov = covs,
+      ar = tibble::as_tibble(ar),
       assumed = tibble::as_tibble(assumed),
       family = family,
       standardized = standardized,
@@ -209,7 +233,9 @@ read_model <- function(m, family = NULL, standardized = FALSE, center = FALSE, s
     class = "ml_model"
   )
   m <- set_supplied(m, supplied)
-  if (standardized) standardize(m, is_cor, center) else m
+  if (standardized) m <- standardize(m, is_cor, center)
+  check_ar(m)
+  m
 }
 
 announce_assumed <- function(assumed) {
@@ -227,11 +253,11 @@ format_assumed <- function(assumed) {
 # Variables and random slopes ----
 
 # One row per variable and random slope: name, level (number), and type
-find_variables <- function(terms, levels) {
+find_variables <- function(terms, levels, ar = NULL) {
   slopes <- unique(terms$slope[nzchar(terms$slope)])
   used <- data.frame(
-    name = c(terms$lhs, unlist(terms$vars)),
-    level = c(terms$level, rep(terms$level, lengths(terms$vars)))
+    name = c(terms$lhs, unlist(terms$vars), ar$name, ar$time[nzchar(ar$time)]),
+    level = c(terms$level, rep(terms$level, lengths(terms$vars)), ar$level, ar$level[nzchar(ar$time)])
   )
   sizes <- if (length(levels) > 1) paste0("n_", levels[-length(levels)])
   check_sizes(terms, used, sizes, levels)
@@ -367,7 +393,7 @@ check_possible <- function(s, level) {
 # Follows each quantity to what it is computed from, as the simulation will.
 # A quantity is the value of a variable or slope at a level, or the true mean
 # at a level of a variable that belongs to a lower level.
-check_loops <- function(terms, variables, levels, discrete = character(), supplied = character()) {
+check_loops <- function(terms, variables, levels, discrete = character(), supplied = character(), ar_sets = NULL) {
   top <- length(levels)
   home <- stats::setNames(variables$level, variables$name)
   is_size <- stats::setNames(variables$type == "size", variables$name)
@@ -389,6 +415,7 @@ check_loops <- function(terms, variables, levels, discrete = character(), suppli
     trail[[key]] <- name
     if (kind == "value") {
       visit(name, l + 1L, "value", trail)
+      for (x in ar_time_of(name, ar_sets[l][[1]])) visit(x, l, "value", trail)
       for (i in which(paths$lhs == name & paths$level == l)) {
         if (nzchar(paths$slope[i])) visit(paths$slope[i], l + 1L, "value", trail)
         for (x in unique(paths$vars[[i]])) {
@@ -460,6 +487,11 @@ print.ml_model <- function(x, ...) {
     if (any(vary)) {
       cat("  Residual SD: ", paste(rownames(s)[vary], "=", format_number(sqrt(diag(s)[vary])), collapse = ", "),
           "\n", sep = "")
+    }
+    a <- x$ar[x$ar$level == l, ]
+    if (NROW(a)) {
+      by <- ifelse(nzchar(a$time), paste0(" (by ", a$time, ")"), "")
+      cat("  Residual autocorrelations: ", paste0(a$name, " = ", format_number(a$value), by, collapse = ", "), "\n", sep = "")
     }
     r <- which(upper.tri(s) & s != 0, arr.ind = TRUE)
     if (nrow(r)) {

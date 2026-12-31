@@ -50,7 +50,12 @@
 #' get_formula(m, "Reading")
 get_formula <- function(m, outcome) {
   m <- ml_model(m)
-  mixed_model(m, outcome)$formula
+  x <- mixed_model(m, outcome)
+  if ("autocorrelation" %in% x$parameters$type) {
+    message("The formula leaves out the autocorrelations of residuals, which lme4 cannot estimate. For those at the lowest level, ",
+            "see the `correlation` argument of nlme::lme().")
+  }
+  x$formula
 }
 
 #' Get the population values of a model
@@ -67,18 +72,20 @@ get_formula <- function(m, outcome) {
 #'   with the columns
 #' * `level`: name of the level
 #' * `outcome`: the variable or random slope that the equation is about
-#' * `type`: `"mean"` (or intercept), `"effect"`, `"variance"`, or
-#'   `"covariance"`. Variances and covariances are of residuals if the outcome
+#' * `type`: `"mean"` (or intercept), `"effect"`, `"variance"`,
+#'   `"covariance"`, or `"autocorrelation"`. Variances and covariances are of residuals if the outcome
 #'   has predictors.
-#' * `term`: the predictor, or the other variable of a covariance
+#' * `term`: the predictor, the other variable of a covariance, or the time
+#'   variable of an autocorrelation
 #' * `value`
 #'
 #' If `outcome` is a variable, it has one row for each parameter of the model
 #' in [get_formula()], named as lme4 names them, with the columns
-#' * `type`: `"fixed"`, `"variance"`, or `"covariance"`
+#' * `type`: `"fixed"`, `"variance"`, `"covariance"`, or `"autocorrelation"`
 #' * `group`: level of a random effect, or `"Residual"`. Binary and count
 #'   outcomes have no residual variance.
-#' * `term`: the term, and `term2` for the second term of a covariance
+#' * `term`: the term, and `term2` for the second term of a covariance or the
+#'   time variable of an autocorrelation
 #' * `value`
 #' @export
 #'
@@ -126,10 +133,18 @@ get_parameters <- function(m, outcome = NULL) {
       data.frame(
         level = rep(l, nrow(pairs)), outcome = v[pairs[, 1]], type = rep("covariance", nrow(pairs)),
         term = v[pairs[, 2]], value = s[pairs]
-      )
+      ),
+      autocorrelation_rows(m$ar[m$ar$level == l, ])
     )
   })
   tibble::as_tibble(do.call(rbind, out))
+}
+
+autocorrelation_rows <- function(ar) {
+  data.frame(
+    level = as.character(ar$level), outcome = as.character(ar$name), type = rep("autocorrelation", NROW(ar)),
+    term = ifelse(nzchar(ar$time), ar$time, NA_character_), value = as.numeric(ar$value)
+  )
 }
 
 # The formula of an outcome and the population values of its terms
@@ -204,6 +219,17 @@ mixed_model <- function(m, outcome) {
       value = m$cov[[l0]][outcome, outcome]
     ))
   }
+  # With the time variable, if there is one, as the second term
+  add_ar <- function(name, l, group, term) {
+    ar <- m$ar[m$ar$name == name & m$ar$level == m$levels[l], ]
+    if (!NROW(ar)) return(invisible())
+    parameters <<- rbind(parameters, data.frame(
+      type = "autocorrelation", group = group, term = term,
+      term2 = if (nzchar(ar$time)) ar$time else NA_character_, value = ar$value
+    ))
+  }
+  for (i in which(is_group)) add_ar(parts$random[[i]]$name, groups[i], m$levels[groups[i]], as_label(random_codes[i]))
+  add_ar(outcome, l0, "Residual", NA_character_)
   list(formula = formula, parameters = tibble::as_tibble(parameters))
 }
 
