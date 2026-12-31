@@ -1,4 +1,23 @@
 url: https://wjschne.github.io/simlevels/
 template:
   bootstrap: 5
-
+reference:
+  - title: Make a model and simulate data
+    contents:
+      - ml_model
+      - sim_multilevel
+  - title: Describe a model
+    desc: Equations, population values, and formulas for lme4
+    contents:
+      - get_equations
+      - get_parameters
+      - get_formula
+  - title: Tables
+    desc: APA-style tables with the apa7 package
+    contents:
+      - apa_population
+articles:
+  - title: Articles
+    navbar: ~
+    contents:
+      - item-scores

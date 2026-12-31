@@ -19,7 +19,7 @@ vignette: >
 #| include: false
 has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
 has_apa7 <- requireNamespace("apa7", quietly = TRUE)
-has_table_fit <- has_apa7 && all(vapply(c("lme4", "pbkrtest"), requireNamespace, NA, quietly = TRUE))
+has_table_fit <- has_apa7 && all(vapply(c("lme4", "lmerTest", "pbkrtest"), requireNamespace, NA, quietly = TRUE))
 has_lme4 <- requireNamespace("lme4", quietly = TRUE)
 set.seed(2026)
 ```
@@ -467,4 +467,4 @@ A real study has only the *observed* class means, so that is what the formula us
 
 ---
 
-*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by [name/title], CEHD, Temple University.*
+*Drafted with AI assistance (Claude Opus 5.6, Anthropic). Reviewed and edited by W. Joel Schneider, CEHD, Temple University.*

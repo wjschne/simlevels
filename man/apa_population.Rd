@@ -73,7 +73,7 @@ apa_population(m, "Reading", labels = c(Consc = "Conscientiousness"))
 \dontshow{\}) # examplesIf}
 \dontshow{if (requireNamespace("apa7", quietly = TRUE) && requireNamespace("lme4", quietly = TRUE) && requireNamespace("pbkrtest", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # Beside estimates
-d <- sim_multilevel(m, n = list(class = 40, student = 20))
+d <- sim_multilevel(m, n = list(class = 50, student = 10))
 fit <- lme4::lmer(get_formula(m, "Reading"), data = d)
 apa_population(m, fit = fit)
 \dontshow{\}) # examplesIf}

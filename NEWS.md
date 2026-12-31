@@ -1,4 +1,6 @@
-# simlevels 0.0.0.9000
+# simlevels 0.1.0
+
+First release.
 
 - `ml_model()` reads a multilevel path model in lavaan syntax and checks it.
 - Variables can be binary or counts, with the `family` argument of `ml_model()`. Their equations are about the log odds, the log of the mean, or another link, as in `glm()`.
