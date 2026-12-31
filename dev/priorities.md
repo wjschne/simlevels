@@ -55,11 +55,12 @@ None.
 
 ## Later
 
+- [ ] **Binary and count outcomes** with their own equations, which can also be predictors of other variables. Do this first: until then, users must draw them after simulating and write their effects by hand. To decide: how a model says that an outcome is binary or a count, and which links to allow. Test case: the course script `simulate_dropoutdata.R`, which has a logit link for `Dropout` but an *identity* link for the Poisson mean of `Absences` (5 - .9 * GPA). Fits need `glmer()`, so `get_formula()`, `get_parameters()`, and the singular-fit check have to handle an outcome with no residual variance
 - [x] **Supplied values for predictors that have no equation**, such as times and treatment groups: `values` in `sim_multilevel()` (MOD-10, 2026-12-30). A function is called once per cluster of the level above, and once at the highest level, which suits both `time` and `intervention`
 - [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
 - [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE)
 - [ ] Standardized coefficients (MOD-9), for models with fixed slopes first. Prototype: `dev/checks/standardized.R`. Random slopes look possible later: with a slope independent of its predictor, a formula matched the simulated variance
-- [ ] Non-normal residuals; binary, ordinal, and count outcomes
+- [ ] Non-normal residuals and ordinal outcomes
 - [x] A warning when a design is likely to give a singular fit (2026-12-30: `warn_singular()`, checked in `dev/checks/singular.R`). In the blog post's design (slope *SD* 0.4, 200 classes of 28), 48% of 200 fits were singular, and 0% with a slope *SD* of 10
 - [ ] Latent variables (`=~`)
 - [x] **Evaluate** whether to integrate with mirt, mirtverse, or both, so that item scores can be generated (2026-12-30). No integration is needed: `mirt::simdata()` takes simulated variables in its `Theta` argument (trial: `dev/checks/mirt_trial.R`). `vignette("item-scores")` shows the whole process. mirtverse is for analysis and reporting, judging by its description and function list, so it was not tried
