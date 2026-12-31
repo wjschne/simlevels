@@ -1,5 +1,7 @@
 # simlevels (development version)
 
+- `apa_population()` puts population values beside the estimates of models fit with `nlme::lme()`, including the autocorrelation of residuals.
+- Correlations in tables from `apa_population()` never have leading zeros. They did if no value in the table was negative.
 - Residuals can be autocorrelated, as is common in longitudinal data. `Y ~~ 9*Y + ar(.5)*Y` makes neighboring residuals correlate .5, and `ar(.5, time)` uses a time variable, for occasions that are not evenly spaced.
 - `ml_model()` has a new argument, `supplied`, for the names of variables whose values will be supplied to `sim_multilevel()`, such as times and treatment groups. Standardized models can now have them: the other variables have means of 0 and total variances of 1 when the supplied values are 0. In other models, it is optional, and leaves their variances out of messages, equations, and parameters.
 

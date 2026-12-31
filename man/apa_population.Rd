@@ -15,7 +15,7 @@ apa_population(m, outcome = NULL, fit = NULL, labels = NULL, ...)
 \item{outcome}{\code{NULL} (the default) for the values of every equation, or
 the name of an outcome for the values of its mixed model}
 
-\item{fit}{a model of \code{outcome} fit with \code{lme4::lmer()} or \code{lm()}, or with
+\item{fit}{a model of \code{outcome} fit with \code{lme4::lmer()}, \code{nlme::lme()}, or \code{lm()}, or with
 \code{lme4::glmer()} or \code{glm()} if it is a binary or count variable. If
 \code{outcome} is \code{NULL}, it is the outcome of \code{fit}.}
 
@@ -53,6 +53,11 @@ as log odds, and so are the estimates in apa7's column \emph{B}. Its columns of
 odds ratios (\emph{OR}) and incidence rate ratios (\emph{IRR}) are for the estimates
 only. The family and link of \code{fit} must be those of the model, because
 otherwise the values and the estimates would have different scales.
+
+For a fit from \code{nlme::lme()}, the autocorrelation of residuals has a population
+value if it is about the same distances as in the model: \code{ar(.5)} goes with
+\code{corAR1()} or \code{corAR1(form = ~ 1 | person)}, and \code{ar(.5, time)} goes with
+\code{corCAR1(form = ~ time | person)}.
 
 Tables are formatted automatically in Quarto and R Markdown documents. Use
 \code{apa7::apa_flextable()} to change how they look.

@@ -58,6 +58,76 @@ test_that("population values are beside the estimates of the same terms", {
   expect_equal(value_of(x, "Practice"), "5.00")
 })
 
+test_that("correlations have no leading zeros, even if no value is negative", {
+  m <- quiet(two("Y ~ rv('s')*X\nY ~~ 1*Y + ar(.5)*Y", "Y ~ 10*1\ns ~ 2*1\nY ~~ 4*Y + cor(.3)*s\ns ~~ 1*s"))
+  d <- apa_population(m, "Y")
+  expect_equal(value_of(d, "Constant"), c("10.00", "2.00"))
+  expect_equal(value_of(d, "*r* (Constant, X)"), ".30")
+  expect_equal(value_of(d, "Residual autocorrelation"), ".50")
+  expect_equal(value_of(apa_population(m), "*r* (Y, X slope)"), ".30")
+})
+
+test_that("lme() fits work, with autocorrelations", {
+  skip_if_not_installed("nlme")
+  beside <- function(m, fit) {
+    x <- apa_population(m, fit = fit)
+    theirs <- apa7::apa_parameters(fit)
+    expect_equal(as.data.frame(x)[names(x) != "Population"], as.data.frame(theirs), ignore_attr = TRUE)
+    expect_equal(apa7::apa_note(x), apa7::apa_note(theirs))
+    x
+  }
+  phi <- "Residual autocorrelation (*\u03c6*)"
+  text <- "
+    level: occasion
+      Y ~ rv('s')*time + rv('r')*X
+      Y ~~ 9*Y + ar(.5%s)*Y
+    level: person
+      Y ~ 50*1
+      s ~ 2*1
+      r ~ 3*1
+      Y ~~ 25*Y + cor(.1)*s + cor(.2)*r
+      s ~~ 1*s + cor(.3)*r
+      r ~~ 4*r"
+  by_time <- quiet(sprintf(text, ", time"), supplied = "time")
+  by_order <- quiet(sprintf(text, ""), supplied = "time")
+  set.seed(1)
+  d <- as.data.frame(sim(by_time, list(person = 60, occasion = 7), values = list(time = c(0, 1, 2, 4, 6, 7, 9))))
+  fit <- nlme::lme(Y ~ X + time, d, ~ X + time | person, correlation = nlme::corCAR1(form = ~ time | person))
+  x <- beside(by_time, fit)
+  # In the order of the fit, not the model
+  expect_equal(value_of(x, "Constant"), c("50.00", "5.00"))
+  expect_equal(value_of(x, "X"), c("3.00", "2.00"))
+  expect_equal(value_of(x, "Time"), c("2.00", "1.00"))
+  expect_equal(value_of(x, "*r* (Constant, X)"), ".20")
+  expect_equal(value_of(x, "*r* (Constant, Time)"), ".10")
+  # apa7 0.4.0 leaves this row out
+  expect_true(all(value_of(x, "*r* (X, Time)") == ".30"))
+  expect_equal(value_of(x, "Residual"), "3.00")
+  expect_equal(value_of(x, phi), ".50")
+  # An autocorrelation about other distances has no population value
+  expect_equal(value_of(beside(by_order, fit), phi), "")
+  fit <- nlme::lme(Y ~ X + time, d, list(person = nlme::pdDiag(~X)), correlation = nlme::corAR1())
+  expect_equal(value_of(beside(by_order, fit), phi), ".50")
+  expect_equal(value_of(beside(by_time, fit), phi), "")
+  fit <- nlme::lme(Y ~ X + time, d, ~ 1 | person)
+  expect_equal(value_of(beside(by_time, fit), "Residual"), "3.00")
+  # Rows for unequal variances have no population values
+  d$half <- d$person %% 2
+  fit <- nlme::lme(Y ~ X + time, d, ~ 1 | person, weights = nlme::varIdent(form = ~ 1 | half))
+  expect_equal(utils::tail(plain(beside(by_time, fit)$Population), 2), c("3.00", ""))
+})
+
+test_that("lme() fits with nested groups work", {
+  skip_if_not_installed("nlme")
+  m <- quiet(example_models$three_levels)
+  set.seed(3)
+  d <- as.data.frame(sim(m, list(school = 30, class = 5, student = 10), errors = FALSE))
+  fit <- nlme::lme(Skill ~ Practice * Consc, d, ~ 1 | school / class)
+  x <- apa_population(m, fit = fit)
+  expect_equal(value_of(x, "Constant"), c("50.00", "2.00", "3.00"))
+  expect_equal(value_of(x, "Residual"), "5.00")
+})
+
 test_that("lm() fits work", {
   m <- quiet(example_models$path)
   set.seed(1)

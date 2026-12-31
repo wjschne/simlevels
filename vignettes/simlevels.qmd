@@ -389,10 +389,18 @@ fit_ar <- nlme::lme(
   correlation = nlme::corCAR1(form = ~ time | person),
   data = d_ar
 )
-coef(fit_ar$modelStruct$corStruct, unconstrained = FALSE)
 ```
 
-The estimate is near the population value of .5. A model without the autocorrelation would estimate the average growth well, but it would mistake some of the autocorrelation for differences between people, and overestimate the variances of the random intercepts and slopes.
+The last row of the table is the autocorrelation:
+
+```{r}
+#| label: tbl-autocorrelated
+#| tbl-cap: "Population Values and Estimates With Autocorrelated Residuals"
+#| eval: !expr has_apa7 && has_nlme
+apa_population(m_ar, fit = fit_ar)
+```
+
+The estimates are near the population values. A model without the autocorrelation would estimate the average growth well, but it would mistake some of the autocorrelation for differences between people, and overestimate the variances of the random intercepts and slopes.
 
 # Binary and count outcomes
 
@@ -442,11 +450,6 @@ fit_dropout <- lme4::glmer(
   get_formula(m_dropout, "Dropout"),
   data = d_dropout,
   family = binomial
-)
-p_dropout <- get_parameters(m_dropout, "Dropout")
-data.frame(
-  population = p_dropout$value[p_dropout$type == "fixed"],
-  estimate = round(lme4::fixef(fit_dropout), 2)
 )
 ```
 

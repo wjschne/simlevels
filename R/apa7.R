@@ -26,11 +26,16 @@
 #' only. The family and link of `fit` must be those of the model, because
 #' otherwise the values and the estimates would have different scales.
 #'
+#' For a fit from `nlme::lme()`, the autocorrelation of residuals has a population
+#' value if it is about the same distances as in the model: `ar(.5)` goes with
+#' `corAR1()` or `corAR1(form = ~ 1 | person)`, and `ar(.5, time)` goes with
+#' `corCAR1(form = ~ time | person)`.
+#'
 #' Tables are formatted automatically in Quarto and R Markdown documents. Use
 #' `apa7::apa_flextable()` to change how they look.
 #'
 #' @inheritParams get_parameters
-#' @param fit a model of `outcome` fit with `lme4::lmer()` or `lm()`, or with
+#' @param fit a model of `outcome` fit with `lme4::lmer()`, `nlme::lme()`, or `lm()`, or with
 #'   `lme4::glmer()` or `glm()` if it is a binary or count variable. If
 #'   `outcome` is `NULL`, it is the outcome of `fit`.
 #' @param labels named character vector of labels for variables and random
@@ -178,14 +183,16 @@ outcome_rows <- function(m, outcome, label) {
 
 # Adds a column to apa7's table of a fitted model
 population_beside <- function(m, outcome, fit, labels, ...) {
+  is_lme <- inherits(fit, "lme") && !inherits(fit, "glmmPQL")
   is_mixed <- inherits(fit, c("lmerMod", "glmerMod"))
-  if (!is_mixed && !identical(class(fit), "lm") && !identical(class(fit), c("glm", "lm"))) {
-    stop_model("`fit` must be a model from `lme4::lmer()`, `lme4::glmer()`, `lm()`, or `glm()`.")
+  if (!is_mixed && !is_lme && !identical(class(fit), "lm") && !identical(class(fit), c("glm", "lm"))) {
+    stop_model("`fit` must be a model from `lme4::lmer()`, `lme4::glmer()`, `nlme::lme()`, `lm()`, or `glm()`.")
   }
   if (identical(list(...)$random_scale, "variance")) {
     stop_model("Population values are standard deviations, so `random_scale` cannot be \"variance\".")
   }
   if (is_mixed && !requireNamespace("lme4", quietly = TRUE)) stop_model("`fit` needs the lme4 package.")
+  if (is_lme && !requireNamespace("nlme", quietly = TRUE)) stop_model("`fit` needs the nlme package.")
   fit_outcome <- all.vars(stats::formula(fit)[[2]])
   if (is.null(outcome)) outcome <- fit_outcome
   if (!identical(outcome, fit_outcome)) {
@@ -194,25 +201,37 @@ population_beside <- function(m, outcome, fit, labels, ...) {
   check_outcome(m, outcome)
   check_scale(m, outcome, fit)
   p <- mixed_scale(suppressMessages(get_parameters(m, outcome)))
-  p <- p[p$type != "autocorrelation", ]
+  # Only lme() can have an autocorrelation, which is of residuals
+  is_ar <- p$type == "autocorrelation"
+  p$term[is_ar] <- "autocorrelation"
+  keep_ar <- is_lme && same_autocorrelation(m, outcome, fit)
+  p <- p[!is_ar | (keep_ar & p$group %in% "Residual"), ]
   out <- apa7::apa_parameters(fit, labels = labels[names(labels) %in% all.vars(stats::formula(fit))], ...)
   if (!"*B*" %in% names(out)) {
     stop_model("The table of `fit` needs its column of coefficients, `*B*`.")
   }
+
+  rows <- which(!is.na(out[["*B*"]]) & nzchar(trimws(out[["*B*"]])))
 
   # Population values in the order of the estimates
   key <- \(group, a, b) paste(group, same_term(a), same_term(b))
   same_term <- function(x) {
     vapply(strsplit(ifelse(is.na(x), "", x), ":", fixed = TRUE), \(s) paste(sort(s), collapse = ":"), "")
   }
-  fixed <- if (is_mixed) names(lme4::fixef(fit)) else names(stats::coef(fit))
+  fixed <- if (is_mixed) names(lme4::fixef(fit)) else if (is_lme) names(nlme::fixef(fit)) else names(stats::coef(fit))
   shown <- key("fixed", fixed, NA)
   if (is_mixed) {
     v <- as.data.frame(lme4::VarCorr(fit))
     shown <- c(shown, key(v$grp, v$var1, v$var2))
   }
-  values <- p$text[match(shown, key(ifelse(p$type == "fixed", "fixed", p$group), p$term, p$term2))]
-  rows <- which(!is.na(out[["*B*"]]) & nzchar(trimws(out[["*B*"]])))
+  if (is_lme) {
+    v <- lme_rows(fit)
+    # apa7 0.4.0 leaves out correlations that are not with the first term
+    if (length(rows) < length(fixed) + nrow(v)) v <- v[!v$later, ]
+    shown <- c(shown, key(v$group, v$term, v$term2))
+  }
+  term2 <- ifelse(p$type == "autocorrelation", NA, p$term2)
+  values <- p$text[match(shown, key(ifelse(p$type == "fixed", "fixed", p$group), p$term, term2))]
   if (length(rows) != length(values)) {
     stop_model("The rows of the table of `fit` do not match its parameters, so population values cannot be added.")
   }
@@ -226,10 +245,51 @@ population_beside <- function(m, outcome, fit, labels, ...) {
   out
 }
 
+# The random effects of an lme() fit in the order of apa7's table: for each
+# group, highest first, the standard deviations and then the correlations; the
+# residual; and the parameters of the residuals' correlations and variances.
+# `later` marks correlations that are not with the first term.
+lme_rows <- function(fit) {
+  row <- function(group, term = NA_character_, term2 = NA_character_, later = FALSE) {
+    n <- length(group)
+    data.frame(group = group, term = rep_len(term, n), term2 = rep_len(term2, n), later = rep_len(later, n))
+  }
+  random <- fit$modelStruct$reStruct
+  rows <- lapply(rev(names(random)), function(g) {
+    terms <- nlme::Names(random[[g]])
+    # Correlations are fixed at 0 in these
+    pairs <- if (length(terms) > 1 && !inherits(random[[g]], c("pdDiag", "pdIdent"))) utils::combn(terms, 2) else matrix("", 2, 0)
+    rbind(row(rep(g, length(terms)), terms), row(rep(g, ncol(pairs)), pairs[1, ], pairs[2, ], pairs[1, ] != terms[1]))
+  })
+  correlation <- fit$modelStruct$corStruct
+  other <- length(stats::coef(correlation)) + length(stats::coef(fit$modelStruct$varStruct))
+  is_ar <- inherits(correlation, c("corAR1", "corCAR1"))
+  do.call(rbind, c(
+    rows,
+    list(row("Residual")),
+    if (is_ar) list(row("Residual", "autocorrelation")),
+    list(row(rep("Residual", other - is_ar), rep("other", other - is_ar)))
+  ))
+}
+
+# Is the autocorrelation in a fit about the same distances as in the model: the
+# order of the rows, or the same time variable, within the same clusters?
+same_autocorrelation <- function(m, outcome, fit) {
+  x <- fit$modelStruct$corStruct
+  home <- m$variables$level[m$variables$name == outcome]
+  ar <- m$ar[m$ar$name == outcome & m$ar$level == home, ]
+  if (!inherits(x, c("corAR1", "corCAR1")) || !NROW(ar)) return(FALSE)
+  time <- all.vars(nlme::getCovariateFormula(x))
+  groups <- nlme::getGroupsFormula(x)
+  cluster <- m$levels[match(home, m$levels) + 1L]
+  identical(if (length(time)) time else "", ar$time) &&
+    (is.null(groups) || identical(utils::tail(all.vars(groups), 1), cluster))
+}
+
 # Coefficients can be compared only if they are about the same function of the
 # expected value
 check_scale <- function(m, outcome, fit) {
-  theirs <- stats::family(fit)
+  theirs <- if (inherits(fit, "lme")) stats::gaussian() else stats::family(fit)
   # Quasi-likelihood changes standard errors, not the scale of coefficients
   theirs <- c(sub("^quasi", "", theirs$family), theirs$link)
   ours <- m$family[m$family$name == outcome, ]
@@ -276,9 +336,8 @@ format_correlation <- function(x) {
 align_values <- function(x) {
   is_number <- grepl("[0-9]", x)
   if (!any(is_number)) return(x)
-  # A number with decimals keeps align_chr() from dropping those of whole numbers
-  text <- apa7::align_chr(c(x[is_number], "0.50"), format_numeric_character = TRUE)
-  x[is_number] <- as.character(text)[seq_len(sum(is_number))]
+  # The text is only padded. As numbers, correlations would get leading zeros.
+  x[is_number] <- as.character(apa7::align_chr(x[is_number]))
   x
 }
 
