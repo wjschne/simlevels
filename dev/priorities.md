@@ -64,6 +64,7 @@ None.
 - [ ] Latent variables (`=~`)
 - [x] **Evaluate** whether to integrate with mirt, mirtverse, or both, so that item scores can be generated (2026-12-30). No integration is needed: `mirt::simdata()` takes simulated variables in its `Theta` argument (trial: `dev/checks/mirt_trial.R`). `vignette("item-scores")` shows the whole process. mirtverse is for analysis and reporting, judging by its description and function list, so it was not tried
 - [ ] Autocorrelated residuals for longitudinal data
+- [ ] **Evaluate** whether to add functions that make data missing completely at random (MCAR), at random (MAR), and not at random (MNAR), including dropout in longitudinal data. `values` and `n` can already give MCAR occasions, but missingness that depends on scores or predictors means removing rows or values after simulating. Check first whether an existing package does this well enough for multilevel data (e.g., `mice::ampute()`)
 - [ ] Cross-classified and multiple-membership data. The nesting rule in ARCHITECTURE assumes that each unit has one parent, so this would be a real redesign
 
 ---
