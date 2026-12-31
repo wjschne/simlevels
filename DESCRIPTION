@@ -30,5 +30,5 @@ Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.2
-URL: https://github.com/wjschne/simlevels
+URL: https://github.com/wjschne/simlevels, https://wjschne.github.io/simlevels/
 BugReports: https://github.com/wjschne/simlevels/issues

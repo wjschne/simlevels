@@ -20,6 +20,9 @@
 #' `apa7::apa_parameters(fit)`, so `apa7::apa_note()` works. Terms of the fitted
 #' model that are not in the population model have no population value.
 #'
+#' The effects on a binary or count outcome are on the scale of its link, such
+#' as log odds. A table with a `fit` from `lme4::glmer()` is not supported yet.
+#'
 #' Tables are formatted automatically in Quarto and R Markdown documents. Use
 #' `apa7::apa_flextable()` to change how they look.
 #'
@@ -155,7 +158,7 @@ outcome_rows <- function(m, outcome, label) {
       )
     }
   }
-  add(if (has_random) "Residual" else "Residual (*SD*)", p$text[p$group %in% "Residual"], has_random)
+  if ("Residual" %in% p$group) add(if (has_random) "Residual" else "Residual (*SD*)", p$text[p$group %in% "Residual"], has_random)
   do.call(rbind, out)
 }
 

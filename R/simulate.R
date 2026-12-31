@@ -41,7 +41,7 @@
 #' higher level is a *contextual* effect: what the cluster mean adds to the
 #' effect of the unit's own score. With `center = TRUE`, predictors are
 #' centered on their true cluster means in the next level up (except cluster
-#' sizes and supplied values), so that the effect at a higher level is the *between-cluster*
+#' sizes, supplied values, and binary and count variables), so that the effect at a higher level is the *between-cluster*
 #' effect.
 #'
 #' **Singular fits.** A mixed model has a singular fit if an estimated variance
@@ -49,7 +49,7 @@
 #' correlated. A warning says so if at least 25% of data sets from a design are
 #' likely to have one, for any outcome with random effects. The percentage is
 #' an approximation for the model in [get_formula()], fitted with
-#' `lme4::lmer()`, and is worked out from the first data set. The data are not
+#' `lme4::lmer()` or `lme4::glmer()`, and is worked out from the first data set. The data are not
 #' affected. To turn off only this warning, use
 #' `suppressWarnings(..., classes = "simlevels_singular")`. There is no check
 #' with `center = TRUE`, or of clusters that all have one unit.
@@ -77,8 +77,9 @@
 #' * the variables
 #' * `n_` and the name of a level: the number of its units in the cluster
 #' * if `errors = TRUE`, the random slopes, by name; the random effect of `Y`
-#'   at the class level as `u_Y_class`; and the residual of an outcome `Y` at
-#'   the level where it belongs as `e_Y`. Those that do not vary are left out.
+#'   at the class level as `u_Y_class`; the residual of an outcome `Y` at
+#'   the level where it belongs as `e_Y`; and what the equations of a binary or
+#'   count variable `Y` add up to (e.g., the log odds) as `eta_Y`. Those that do not vary are left out.
 #' @export
 #'
 #' @examples
@@ -144,7 +145,7 @@ sim_multilevel <- function(m, n, values = NULL, reps = 1, errors = TRUE, center 
   sims <- lapply(seq_len(reps), \(i) sim_once(plan, n, center, min_size))
   report_size_changes(do.call(rbind, lapply(sims, `[[`, "changes")), min_size)
   # Mixed models of centered data are not the ones in get_formula()
-  if (!center) warn_singular(m, sims[[1]]$data)
+  if (!center) warn_singular(m, sims[[1]]$data, sims[[1]]$eta)
   rows <- vapply(sims, `[[`, 1L, "rows")
   columns <- lapply(
     stats::setNames(nm = names(sims[[1]]$data)),
@@ -172,6 +173,8 @@ make_plan <- function(m, errors) {
   plan <- list(
     levels = levels, home = home, is_size = is_size, equations = equations,
     roots = lapply(m$cov, cov_root),
+    # In an order that does not depend on the user's (MOD-6)
+    family = split(m$family, m$family$name)[sort(m$family$name, method = "radix")],
     variables = v$name[v$type == "variable"]
   )
   plan$errors <- if (errors) error_columns(m, plan)
@@ -192,6 +195,11 @@ error_columns <- function(m, plan) {
     level = unname(plan$home[slopes]),
     what = rep("value", length(slopes))
   )
+  discrete <- m$family$name
+  out <- rbind(out, data.frame(
+    column = sprintf("eta_%s", discrete), name = discrete, level = unname(plan$home[discrete]),
+    what = rep("eta", length(discrete))
+  ))
   # A variable with no predictors or random effects is its own residual
   composite <- c(
     m$terms$outcome[lengths(m$terms$vars) > 0],
@@ -240,13 +248,14 @@ sim_once <- function(plan, n, center, min_size) {
     matrix(stats::rnorm(units$units[l] * k), ncol = k) %*% plan$roots[[l]]
   })
 
+  uniform <- lapply(plan$family, \(f) stats::runif(units$units[plan$home[[f$name]]]))
   supplied <- lapply(stats::setNames(nm = names(plan$values)), function(x) {
     l <- plan$home[[x]]
     sizes <- if (l < top) units$size[[l]] else units$units[top]
     supplied_values(plan$values[[x]], x, sizes, levels[l])
   })
   # Predictors that are never centered
-  as_is <- plan$is_size | names(plan$is_size) %in% names(supplied)
+  as_is <- plan$is_size | names(plan$is_size) %in% c(names(supplied), names(plan$family))
   names(as_is) <- names(plan$is_size)
 
   store <- new.env(parent = emptyenv())
@@ -267,7 +276,11 @@ sim_once <- function(plan, n, center, min_size) {
         for (x in term$vars) b <- b * predictor(x, l)
         out <- out + b
       }
-      out
+      f <- plan$family[[q]]
+      if (is.null(f) || l > plan$home[[q]]) return(out)
+      # The equations of a binary or count variable give its linear predictor
+      store[[paste("eta", q)]] <- out
+      draw_values(uniform[[q]], expected_value(out, f), f)
     })
   }
   score <- \(x, l) if (plan$home[[x]] < l) cluster_mean(x, l) else value(x, l)
@@ -281,13 +294,14 @@ sim_once <- function(plan, n, center, min_size) {
   # Expected value of `q`, given everything at level `l` and above
   cluster_mean <- function(q, l) memo(paste("mean", l, q), function() {
     if (!is.null(supplied[[q]]) && plan$home[[q]] < l) stop_supplied_mean(q, levels[l])
+    if (!is.null(plan$family[[q]]) && plan$home[[q]] < l) stop_discrete_mean(q, levels[l])
     out <- value(q, l)
     for (lower in seq_len(l - 1L)) {
       for (term in plan$equations[[lower]][[q]]) {
         if (length(term$vars) && center) {
           # A centered predictor has an expected value of 0, but products do not
           if (length(term$vars) > 1 || plan$is_size[[term$vars]]) stop_mean(q, levels[l], term, plan$is_size)
-          if (as_is[[term$vars]]) stop_supplied_mean(term$vars, levels[l])
+          if (as_is[[term$vars]]) cluster_mean(term$vars, l)
           next
         }
         b <- if (nzchar(term$slope)) value(term$slope, l) else term$value
@@ -306,10 +320,15 @@ sim_once <- function(plan, n, center, min_size) {
   names(data) <- rev(levels[-1])
   for (v in plan$variables) data[[v]] <- value(v, plan$home[[v]])[position[[plan$home[[v]]]]]
   for (l in seq_len(top - 1L)) data[[paste0("n_", levels[l])]] <- units$size[[l]][position[[l + 1L]]]
+  eta <- lapply(plan$family, \(f) store[[paste("eta", f$name)]][position[[plan$home[[f$name]]]]])
   for (i in seq_len(NROW(plan$errors))) {
     e <- plan$errors[i, ]
+    if (e$what == "eta") {
+      data[[e$column]] <- eta[[e$name]]
+      next
+    }
     x <- if (e$what == "value") value(e$name, e$level) else residuals[[e$level]][, e$name]
     data[[e$column]] <- x[position[[e$level]]]
   }
-  list(data = data, rows = units$units[1], changes = units$changes)
+  list(data = data, eta = eta, rows = units$units[1], changes = units$changes)
 }

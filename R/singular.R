@@ -10,8 +10,8 @@
 
 # Warns if a design is likely to give singular fits. The warning has a class so
 # that it can be suppressed alone.
-warn_singular <- function(m, data, limit = .25) {
-  x <- singular_risk(m, data)
+warn_singular <- function(m, data, eta = NULL, limit = .25) {
+  x <- singular_risk(m, data, eta)
   if (is.null(x)) return(invisible())
   # The fit of an outcome is singular if it is at any level
   risk <- vapply(split(x$risk, factor(x$outcome, unique(x$outcome))), \(p) 1 - prod(1 - p), 1)
@@ -30,25 +30,31 @@ warn_singular <- function(m, data, limit = .25) {
 
 #' @param m an `ml_model`
 #' @param data columns of one data set, as made by `sim_once()`
+#' @param eta linear predictors of the binary and count variables, for each row
+#'   of `data`, named by variable
 #' @returns A data frame with one row for each outcome and level with random
 #'   effects: `outcome`, `level`, and `risk`
 #' @noRd
-singular_risk <- function(m, data) {
+singular_risk <- function(m, data, eta = NULL) {
   outcomes <- m$variables$name[m$variables$type == "variable"]
-  do.call(rbind, lapply(outcomes, \(y) outcome_risk(m, y, data)))
+  do.call(rbind, lapply(outcomes, \(y) outcome_risk(m, y, data, eta[[y]])))
 }
 
-outcome_risk <- function(m, outcome, data) {
+outcome_risk <- function(m, outcome, data, eta = NULL) {
   home <- home_levels(m)
   l0 <- home[[outcome]]
   s2 <- m$cov[[l0]][outcome, outcome]
   random <- Filter(\(x) x$level > l0, expand_outcome(m, outcome)$random)
-  if (!length(random) || s2 == 0) return(NULL)
+  f <- m$family[m$family$name == outcome, ]
+  if (!length(random) || (s2 == 0 && !nrow(f))) return(NULL)
+  # What each unit says about the outcome's mean, or its linear predictor
+  weight <- if (nrow(f)) unit_information(eta, f) else rep(1 / s2, length(data[[outcome]]))
   top <- length(m$levels)
   # One row for each unit of the outcome's level
   if (l0 > 1) {
     keep <- !duplicated(data[[m$levels[l0]]])
     data <- lapply(data, `[`, keep)
+    weight <- weight[keep]
   }
   column <- function(x, l) {
     if (home[[x]] < l) stats::ave(data[[x]], data[[m$levels[l]]]) else data[[x]]
@@ -73,7 +79,7 @@ outcome_risk <- function(m, outcome, data) {
 
   # Information about the effects of each cluster, as rows of k^2 values
   pairs <- expand.grid(a = seq_len(k), b = seq_len(k))
-  info <- z[, pairs$a, drop = FALSE] * z[, pairs$b, drop = FALSE] / s2
+  info <- z[, pairs$a, drop = FALSE] * z[, pairs$b, drop = FALSE] * weight
   id <- NULL
   out <- NULL
   for (l in (l0 + 1L):top) {

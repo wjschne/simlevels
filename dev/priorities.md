@@ -55,7 +55,9 @@ None.
 
 ## Later
 
-- [ ] **Binary and count outcomes** with their own equations, which can also be predictors of other variables. Do this first: until then, users must draw them after simulating and write their effects by hand. To decide: how a model says that an outcome is binary or a count, and which links to allow. Test case: the course script `simulate_dropoutdata.R`, which has a logit link for `Dropout` but an *identity* link for the Poisson mean of `Absences` (5 - .9 * GPA). Fits need `glmer()`, so `get_formula()`, `get_parameters()`, and the singular-fit check have to handle an outcome with no residual variance
+- [x] **Binary and count outcomes** with their own equations, which can also be predictors at their own level: `family` in `ml_model()` (MOD-11, 2026-12-31). With 200 schools, `glmer()` overestimates a large effect on a rare outcome a little (-3.14 for -3), but not with 1,000 schools (`dev/checks/recovery.R`)
+- [ ] True cluster means of binary and count variables, so that they can be predictors at a higher level (an error until then)
+- [ ] `apa_population()` beside fits from `glmer()` and `glm()`
 - [x] **Supplied values for predictors that have no equation**, such as times and treatment groups: `values` in `sim_multilevel()` (MOD-10, 2026-12-30). A function is called once per cluster of the level above, and once at the highest level, which suits both `time` and `intervention`
 - [ ] Equations for cluster size (e.g., better-resourced schools have smaller classes), with a log link
 - [ ] True cluster means of variables that depend on products or polynomials (an error until then; see ARCHITECTURE)

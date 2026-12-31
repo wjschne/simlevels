@@ -8,6 +8,15 @@
 \description{
 Simulates multilevel data from a path model written as equations in 'lavaan' syntax. Models can have any number of nested levels, predictors with equations of their own, random slopes, interactions within and across levels, and polynomials.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/wjschne/simlevels}
+  \item \url{https://wjschne.github.io/simlevels/}
+  \item Report bugs at \url{https://github.com/wjschne/simlevels/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: W. Joel Schneider \email{w.joel.schneider@gmail.com} (\href{https://orcid.org/0000-0002-8393-5316}{ORCID})
 

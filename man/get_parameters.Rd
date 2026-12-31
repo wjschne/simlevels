@@ -29,7 +29,8 @@ If \code{outcome} is a variable, it has one row for each parameter of the model
 in \code{\link[=get_formula]{get_formula()}}, named as lme4 names them, with the columns
 \itemize{
 \item \code{type}: \code{"fixed"}, \code{"variance"}, or \code{"covariance"}
-\item \code{group}: level of a random effect, or \code{"Residual"}
+\item \code{group}: level of a random effect, or \code{"Residual"}. Binary and count
+outcomes have no residual variance.
 \item \code{term}: the term, and \code{term2} for the second term of a covariance
 \item \code{value}
 }

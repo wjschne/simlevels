@@ -19,6 +19,9 @@
 #' true mean. The formula assumes that data were simulated with
 #' `center = FALSE`.
 #'
+#' **Binary and count outcomes** use the same formula in `lme4::glmer()`, with
+#' the family that the model has, such as `family = binomial`.
+#'
 #' **Outcomes above the lowest level** need data with one row for each unit of
 #' their level, such as `d[!duplicated(d$class), ]` for a class-level outcome.
 #' If the formula has no random effects, use `lm()`.
@@ -74,7 +77,8 @@ get_formula <- function(m, outcome) {
 #' If `outcome` is a variable, it has one row for each parameter of the model
 #' in [get_formula()], named as lme4 names them, with the columns
 #' * `type`: `"fixed"`, `"variance"`, or `"covariance"`
-#' * `group`: level of a random effect, or `"Residual"`
+#' * `group`: level of a random effect, or `"Residual"`. Binary and count
+#'   outcomes have no residual variance.
 #' * `term`: the term, and `term2` for the second term of a covariance
 #' * `value`
 #' @export
@@ -104,7 +108,9 @@ get_parameters <- function(m, outcome = NULL) {
     pairs <- which(upper.tri(s) & s != 0, arr.ind = TRUE)
     # Zero variances of random effects are left out unless they were specified
     v <- rownames(s)
-    keep <- diag(s) > 0 | !v %in% m$assumed$name[m$assumed$level == l]
+    # Binary and count variables have none at their own level
+    at_home <- v %in% m$variables$name[m$variables$level == l]
+    keep <- diag(s) > 0 | !(v %in% m$assumed$name[m$assumed$level == l] | (at_home & v %in% m$family$name))
     rbind(
       data.frame(
         level = rep(l, nrow(eq)),
@@ -192,10 +198,12 @@ mixed_model <- function(m, outcome) {
       ))
     }
   }
-  parameters <- rbind(parameters, data.frame(
-    type = "variance", group = "Residual", term = NA_character_, term2 = NA_character_,
-    value = m$cov[[l0]][outcome, outcome]
-  ))
+  if (!outcome %in% m$family$name) {
+    parameters <- rbind(parameters, data.frame(
+      type = "variance", group = "Residual", term = NA_character_, term2 = NA_character_,
+      value = m$cov[[l0]][outcome, outcome]
+    ))
+  }
   list(formula = formula, parameters = tibble::as_tibble(parameters))
 }
 

@@ -15,6 +15,9 @@ check_values <- function(values, m) {
     if (type[i] == "slope") stop_model(what, ": `", x, "` is a random slope, which has an equation in the model.")
     if (type[i] == "size") stop_model(what, ": `", x, "` is a cluster size. Set sizes with `n`.")
     if (!is.function(values[[i]])) check_numbers(values[[i]], what)
+    if (x %in% m$family$name) {
+      stop_model(what, ": `", x, "` has a family in the model, so its values cannot be supplied.")
+    }
     if (x %in% m$terms$outcome) {
       stop_model(what, ": `", x, "` has an equation in the model, so its values cannot be supplied. ",
                  "Remove the equation or the values.")

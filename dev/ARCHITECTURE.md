@@ -1,6 +1,6 @@
 # simlevels architecture
 
-How model text becomes data. Built so far: `parse.R`, `model.R`, `sizes.R`, `values.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
+How model text becomes data. Built so far: `parse.R`, `model.R`, `family.R`, `sizes.R`, `values.R`, `simulate.R`, `singular.R`, `describe.R`, `equations.R`, and `apa7.R`. The rest is a plan. Rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
 
 ## The shape of it
 
@@ -47,7 +47,7 @@ An `ml_model` holds what the text said, so every later step reads the same table
 - `cov`: one residual covariance matrix per level
 - `variables`: each variable, random slope, and size used, with the level where it belongs
 - `assumed`: the variances that were not specified
-- `dist` (not built): one row per variable, when distributions other than the normal are added
+- `family`: one row per binary or count variable, with its family and link
 - `text`: the original syntax
 
 ## Sizes
@@ -64,7 +64,7 @@ Sizes are made from the top down. A function in `n` receives the number of paren
 
 **Reproducibility.** Residuals are drawn before anything is computed, in a fixed order, so that reordering equations gives the same data (MOD-6).
 
-**Singular fits.** The risk is the chance that the estimated covariance matrix of the random effects is not positive definite, treating the clusters' estimated effects as Wishart. The information about each cluster's effects is summed from the lowest level up, so any number of levels works. In `dev/checks/singular.R` (15 designs, one run of 200 data sets each and one of 100, 2026-12-30), predictions were mostly within .05 of the observed rates. They were too low with two random slopes (.39 predicted, .48 and .53 observed) and with 15 schools (about .4 predicted, .48 and .60 observed), so the risk is understated when several effects vary. `lmer()` also had singular fits in 1% to 4% of data sets from some designs with a predicted risk of 0.
+**Singular fits.** The risk is the chance that the estimated covariance matrix of the random effects is not positive definite, treating the clusters' estimated effects as Wishart. The information about each cluster's effects is summed from the lowest level up, so any number of levels works. In `dev/checks/singular.R` (15 designs, one run of 200 data sets each and one of 100, 2026-12-30), predictions were mostly within .05 of the observed rates. They were too low with two random slopes (.39 predicted, .48 and .53 observed) and with 15 schools (about .4 predicted, .48 and .60 observed), so the risk is understated when several effects vary. `lmer()` also had singular fits in 1% to 4% of data sets from some designs with a predicted risk of 0. For binary and count outcomes, each unit's information is that of a generalized linear model at its true linear predictor. In 4 designs with 100 data sets each, predictions were within .05 of the rates from `glmer()`.
 
 ## Files
 
@@ -72,6 +72,7 @@ Sizes are made from the top down. A function in `n` receives the number of paren
 |---|---|
 | `parse.R` | Text to tables. The only file that calls lavaan |
 | `model.R` | `ml_model()`, checks (including `check_loops()`, which follows quantities in the order the simulation will), print method |
+| `family.R` | Binary and count variables: checks, expected values, and draws. In `sim_once()`, the rule gives the linear predictor, and the value is drawn from it with a uniform number that was drawn beforehand (MOD-6) |
 | `sizes.R` | `n` to nested IDs |
 | `values.R` | Supplied values: checks, and one value for each unit. In `sim_once()`, they take the place of the rule |
 | `simulate.R` | `sim_multilevel()` and the rule above |

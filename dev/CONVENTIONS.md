@@ -14,6 +14,7 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 |---|---|---|
 | Model | `m` | none |
 | Sizes, a list named by level | `n` | none |
+| Families of binary and count variables, a list named by variable | `family` | `NULL` (all normal) |
 | Include random effects, slopes, and residuals | `errors` | `TRUE` |
 | Values of variables that have no equation, a list named by variable | `values` | `NULL` |
 | Center lower-level predictors on their true cluster means | `center` | `FALSE` |
@@ -51,6 +52,13 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 
 **MOD-10: Values can be supplied for variables that the model says nothing about but their effects.** An equation, variance, or covariance of a supplied variable is an error, not ignored. A function is called once for each cluster of the level above, so that it can give times and balanced assignment within clusters, and once at the highest level. Supplied values are never centered, and their true cluster means are not known, so they cannot be predictors above their own level.
 
+**MOD-11: Families are part of the model but not of its text.** They go in `family` in `ml_model()`, with R's family objects, so that the text stays lavaan syntax (MOD-1) and every function that reads a model knows them.
+
+- The equations of a binary or count variable are about its linear predictor. As a predictor, the variable has the values that were drawn.
+- It has no residual variance at its own level, so setting one is an error. Random intercepts and slopes are on the scale of the link.
+- An impossible expected value, such as a negative mean with the identity link, is an error, not changed to a possible one.
+- Its true cluster mean is not known, so it cannot be a predictor above its own level, and it is never centered.
+
 ## Data
 
 **DATA-1: `sim_multilevel()` returns a tibble**, one row per lowest-level unit.
@@ -65,6 +73,7 @@ Rules marked *Prototype* were tested in a two-level prototype, which the package
 | Number of students in a class | `n_student` |
 | Residual of `x` at the level where it belongs | `e_x` (as in simstandard), if `x` has predictors or random effects at any level |
 | Random effect of `x` at the class level | `u_x_class` |
+| Linear predictor of a binary or count variable `x` | `eta_x` |
 | Random slope `s` | `s` |
 
 **DATA-4: IDs are unique within a data set** (each replication is one), so `(1 | class)` is right without `school:class`.

@@ -24,7 +24,9 @@ Units of the lowest level have the subscript \emph{i}, and those of higher level
 \emph{j}, \emph{k}, and so on. Random intercepts are \emph{b}, random effects are \emph{u}, and
 residuals are \emph{e}, each with the name of its variable as a superscript. The true
 cluster mean of a variable is \eqn{\mu}. A variable
-with no predictors or random effects has only its distribution.
+with no predictors or random effects has only its distribution. For a binary
+variable, \eqn{\pi} is the probability of 1, and for a count, \eqn{\lambda} is
+its mean.
 
 In a Quarto or R Markdown document, the equations are shown as math when the
 value is printed. To use them elsewhere, \code{as.character()} gives the LaTeX as

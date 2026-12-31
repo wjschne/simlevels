@@ -1,6 +1,7 @@
 # simlevels 0.0.0.9000
 
 - `ml_model()` reads a multilevel path model in lavaan syntax and checks it.
+- Variables can be binary or counts, with the `family` argument of `ml_model()`. Their equations are about the log odds, the log of the mean, or another link, as in `glm()`.
 - `sim_multilevel()` simulates data from a model with any number of nested levels. Cluster sizes can be a number, a vector, or a function.
 - `sim_multilevel()` can use supplied values for predictors that have no equation, such as times and treatment groups, with its `values` argument.
 - `sim_multilevel()` warns when a design is likely to give singular fits in at least 25% of data sets. The data are not affected.

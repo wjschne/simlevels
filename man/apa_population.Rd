@@ -47,6 +47,9 @@ With \code{fit}, a column of population values is added to the table from
 \code{apa7::apa_parameters(fit)}, so \code{apa7::apa_note()} works. Terms of the fitted
 model that are not in the population model have no population value.
 
+The effects on a binary or count outcome are on the scale of its link, such
+as log odds. A table with a \code{fit} from \code{lme4::glmer()} is not supported yet.
+
 Tables are formatted automatically in Quarto and R Markdown documents. Use
 \code{apa7::apa_flextable()} to change how they look.
 }

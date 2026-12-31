@@ -43,8 +43,9 @@ are unique within a data set.
 \item the variables
 \item \code{n_} and the name of a level: the number of its units in the cluster
 \item if \code{errors = TRUE}, the random slopes, by name; the random effect of \code{Y}
-at the class level as \code{u_Y_class}; and the residual of an outcome \code{Y} at
-the level where it belongs as \code{e_Y}. Those that do not vary are left out.
+at the class level as \code{u_Y_class}; the residual of an outcome \code{Y} at
+the level where it belongs as \code{e_Y}; and what the equations of a binary or
+count variable \code{Y} add up to (e.g., the log odds) as \code{eta_Y}. Those that do not vary are left out.
 }
 }
 \description{
@@ -89,7 +90,7 @@ also predicts as a raw score at its own level, so that its effect at a
 higher level is a \emph{contextual} effect: what the cluster mean adds to the
 effect of the unit's own score. With \code{center = TRUE}, predictors are
 centered on their true cluster means in the next level up (except cluster
-sizes and supplied values), so that the effect at a higher level is the \emph{between-cluster}
+sizes, supplied values, and binary and count variables), so that the effect at a higher level is the \emph{between-cluster}
 effect.
 
 \strong{Singular fits.} A mixed model has a singular fit if an estimated variance
@@ -97,7 +98,7 @@ of a random effect is 0, or if random effects are estimated to be perfectly
 correlated. A warning says so if at least 25\% of data sets from a design are
 likely to have one, for any outcome with random effects. The percentage is
 an approximation for the model in \code{\link[=get_formula]{get_formula()}}, fitted with
-\code{lme4::lmer()}, and is worked out from the first data set. The data are not
+\code{lme4::lmer()} or \code{lme4::glmer()}, and is worked out from the first data set. The data are not
 affected. To turn off only this warning, use
 \code{suppressWarnings(..., classes = "simlevels_singular")}. There is no check
 with \code{center = TRUE}, or of clusters that all have one unit.

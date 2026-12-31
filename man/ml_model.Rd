@@ -4,11 +4,14 @@
 \alias{ml_model}
 \title{Read a multilevel path model}
 \usage{
-ml_model(m)
+ml_model(m, family = NULL)
 }
 \arguments{
 \item{m}{model syntax as a single string, or an \code{ml_model}, which is
 returned as is}
+
+\item{family}{list of the families of binary and count variables, named by
+variable (see Details). All other variables are normal.}
 }
 \value{
 An object of class \code{ml_model}: a list with
@@ -53,6 +56,19 @@ class level is the effect of \code{C} on the class intercepts of \code{Y}.
 \strong{Cross-level interactions} are effects on a random slope. For example, in
 \code{s ~ 30*1 + -4*C}, the mean slope is 30, and it is 4 lower for each point of
 \code{C}.
+
+\strong{Binary and count variables} are named in \code{family}, as in
+\code{list(Passed = binomial, Absences = poisson)}. As in \code{glm()}, their equations
+are about a function of the expected value: by default, the log odds of a
+binary variable (0 or 1) and the log of a count's mean. To use another link,
+give the family with its link, as in \code{poisson("identity")}. The links are
+logit, probit, cloglog, cauchit, and log for \code{binomial}, and log, identity,
+and sqrt for \code{poisson}.
+
+These variables have no residual variance, because it depends on the
+expected value. They can have random intercepts and slopes, and they can
+predict other variables at their own level. They cannot be predictors at a
+higher level yet, which would need their true cluster means.
 
 \strong{Cluster sizes} can be predictors. The number of students in a class is
 \code{n_student}, which belongs to the class level.

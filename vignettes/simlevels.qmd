@@ -345,6 +345,62 @@ An entry in `values` can be
 
 If people have different numbers of occasions, use a function for the times: `time = \(k) seq_len(k) - 1`. The function is called once for each person. A variable at the highest level, such as `treatment`, has no clusters above it, so its function is called once, for all of the people.
 
+# Binary and count outcomes
+
+Some outcomes are not normal. In this model, students with lower grades have more absences, which is a count, and students with more absences are more likely to drop out, which is binary. Some schools have a program to prevent dropout. The `family` argument of `ml_model()` says which variables are not normal:
+
+```{r}
+#| label: dropout
+m_dropout <- ml_model('
+level: student
+  Absences ~ 1.5*1 + -0.3*GPA
+  Dropout  ~ 0.5*Absences + -0.6*GPA
+level: school
+  Dropout  ~ -2*1 + -1*Program
+  Dropout  ~~ 1*Dropout
+',
+family = list(Absences = poisson, Dropout = binomial))
+get_equations(m_dropout)
+```
+
+As in `glm()`, the equations are about a function of the expected value. By default, that is the log odds for a binary variable and the log of the mean for a count. For another link, use the family with its link, such as `binomial("probit")` or `poisson("identity")`.
+
+Binary and count variables have no residual variance to specify, because it depends on the expected value. The random intercept of `Dropout` has a variance of 1 on the log odds scale.
+
+`GPA` and `Program` have no equations, so we can supply their values. (The equations above say that they are normal, which is what they would be otherwise.)
+
+```{r}
+#| label: dropout-data
+d_dropout <- sim_multilevel(
+  m_dropout,
+  n = list(school = 100, student = 30),
+  values = list(
+    GPA = \(k) 4 * rbeta(k, 2, 1.2),
+    Program = \(k) rbinom(k, size = 1, prob = .5)
+  )
+)
+d_dropout
+```
+
+The columns `eta_Absences` and `eta_Dropout` are what the equations add up to: each student's log mean and log odds. For example, `plogis(d_dropout$eta_Dropout)` gives each student's true probability of dropping out.
+
+The formula is used with `lme4::glmer()` and the same family:
+
+```{r}
+#| label: dropout-fit
+#| eval: !expr has_lme4
+fit_dropout <- lme4::glmer(
+  get_formula(m_dropout, "Dropout"),
+  data = d_dropout,
+  family = binomial
+)
+p_dropout <- get_parameters(m_dropout, "Dropout")
+data.frame(
+  population = p_dropout$value[p_dropout$type == "fixed"],
+  estimate = round(lme4::fixef(fit_dropout), 2)
+)
+```
+
 # Many data sets
 
 For a simulation study, use `reps`. All the data sets are in one tibble, and the `rep` column tells them apart. IDs start over in each data set, so fit the model to one `rep` at a time.

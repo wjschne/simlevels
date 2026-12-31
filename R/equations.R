@@ -10,7 +10,9 @@
 #' *j*, *k*, and so on. Random intercepts are *b*, random effects are *u*, and
 #' residuals are *e*, each with the name of its variable as a superscript. The true
 #' cluster mean of a variable is \eqn{\mu}. A variable
-#' with no predictors or random effects has only its distribution.
+#' with no predictors or random effects has only its distribution. For a binary
+#' variable, \eqn{\pi} is the probability of 1, and for a count, \eqn{\lambda} is
+#' its mean.
 #'
 #' In a Quarto or R Markdown document, the equations are shown as math when the
 #' value is printed. To use them elsewhere, `as.character()` gives the LaTeX as
@@ -86,7 +88,7 @@ level_equations <- function(m, notation) {
           terms,
           if (m$cov[[l]][q, q] > 0) list(notation$residual(q, l))
         )
-        paste0(notation$value(q, l), " &= ", latex_sum(terms))
+        paste0(notation$left(q, l), " &= ", latex_sum(terms))
       }, ""),
       latex_residuals(m, notation, l)
     )
@@ -110,7 +112,7 @@ combined_equations <- function(m, notation) {
     # Long equations have the random effects and residual on a second line
     is_long <- length(fixed) > 0 && length(random) > 0 && length(c(fixed, random)) > 5
     paste0(
-      notation$value(v, notation$base[[v]]), " &= ",
+      notation$left(v, notation$base[[v]]), " &= ",
       if (is_long) paste0(latex_sum(fixed), " \\\\\n&\\quad {} + ", latex_sum(random)) else latex_sum(c(fixed, random))
     )
   }, "")
@@ -147,8 +149,27 @@ make_notation <- function(m) {
       m$cov[[home[[q]]]][q, q] > 0
   }
   value <- \(q, l) if (l == base[[q]]) paste0(text(q), "_{", index(l), "}") else sub("b", q, l)
+  # The left side of an equation. That of a binary or count variable is about
+  # its expected value, and follows its distribution.
+  left <- function(q, l) {
+    f <- m$family[m$family$name == q, ]
+    if (!nrow(f) || l > base[[q]]) return(value(q, l))
+    is_binary <- f$family == "binomial"
+    mean <- sub(if (is_binary) "\\pi" else "\\lambda", q, l)
+    linked <- switch(
+      f$link,
+      identity = mean,
+      log = paste0("\\log(", mean, ")"),
+      sqrt = paste0("\\sqrt{", mean, "}"),
+      probit = paste0("\\Phi^{-1}(", mean, ")"),
+      cloglog = paste0("\\log(-\\log(1 - ", mean, "))"),
+      paste0("\\text{", f$link, "}(", mean, ")")
+    )
+    paste0(value(q, l), " &\\sim \\text{", if (is_binary) "Bernoulli" else "Poisson", "}(", mean, ") \\\\\n", linked)
+  }
   list(
     base = base,
+    left = left,
     above = above,
     own = own,
     value = value,

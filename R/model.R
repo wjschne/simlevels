@@ -33,6 +33,19 @@
 #' `s ~ 30*1 + -4*C`, the mean slope is 30, and it is 4 lower for each point of
 #' `C`.
 #'
+#' **Binary and count variables** are named in `family`, as in
+#' `list(Passed = binomial, Absences = poisson)`. As in `glm()`, their equations
+#' are about a function of the expected value: by default, the log odds of a
+#' binary variable (0 or 1) and the log of a count's mean. To use another link,
+#' give the family with its link, as in `poisson("identity")`. The links are
+#' logit, probit, cloglog, cauchit, and log for `binomial`, and log, identity,
+#' and sqrt for `poisson`.
+#'
+#' These variables have no residual variance, because it depends on the
+#' expected value. They can have random intercepts and slopes, and they can
+#' predict other variables at their own level. They cannot be predictors at a
+#' higher level yet, which would need their true cluster means.
+#'
 #' **Cluster sizes** can be predictors. The number of students in a class is
 #' `n_student`, which belongs to the class level.
 #'
@@ -42,6 +55,8 @@
 #'
 #' @param m model syntax as a single string, or an `ml_model`, which is
 #'   returned as is
+#' @param family list of the families of binary and count variables, named by
+#'   variable (see Details). All other variables are normal.
 #'
 #' @returns An object of class `ml_model`: a list with
 #' * `levels`: names of the levels, lowest first
@@ -66,15 +81,18 @@
 #'     Reading ~~ 625*Reading + cor(-.4)*s_vocab
 #'     s_vocab ~~ 100*s_vocab
 #' ')
-ml_model <- function(m) {
-  if (inherits(m, "ml_model")) return(m)
-  m <- read_model(m)
+ml_model <- function(m, family = NULL) {
+  if (inherits(m, "ml_model")) {
+    if (!is.null(family)) stop_model("`m` is already an `ml_model`. Use `family` when it is made from model syntax.")
+    return(m)
+  }
+  m <- read_model(m, family)
   announce_assumed(m$assumed)
   m
 }
 
 # ml_model() without the message
-read_model <- function(m) {
+read_model <- function(m, family = NULL) {
   if (!is.character(m) || length(m) != 1 || is.na(m) || !nzchar(trimws(m))) {
     stop_model("`m` must be model syntax in a single string.")
   }
@@ -82,11 +100,12 @@ read_model <- function(m) {
   levels <- parsed$levels
   terms <- parsed$terms
   variables <- find_variables(terms, levels)
-  covs <- lapply(seq_along(levels), \(l) residual_cov(l, terms, variables, levels))
+  family <- check_family(family, variables)
+  covs <- lapply(seq_along(levels), \(l) residual_cov(l, terms, variables, levels, family$name))
   names(covs) <- levels
   assumed <- do.call(rbind, lapply(covs, attr, "assumed"))
   covs <- lapply(covs, \(s) structure(s, assumed = NULL))
-  check_loops(terms, variables, levels)
+  check_loops(terms, variables, levels, family$name)
 
   paths <- terms[terms$type == "path", c("level", "lhs", "value", "slope", "vars")]
   paths$level <- levels[paths$level]
@@ -99,6 +118,7 @@ read_model <- function(m) {
       terms = tibble::as_tibble(paths),
       cov = covs,
       assumed = tibble::as_tibble(assumed),
+      family = family,
       text = m
     ),
     class = "ml_model"
@@ -194,12 +214,14 @@ check_sizes <- function(terms, used, sizes, levels) {
 
 # Everything with a value at level `l` has a row and column. Names are sorted
 # so that the order of the equations does not matter (MOD-6).
-residual_cov <- function(l, terms, variables, levels) {
+residual_cov <- function(l, terms, variables, levels, discrete = character()) {
   here <- variables[variables$level <= l & variables$type != "size", ]
   here <- here[order(here$name, method = "radix"), ]
   v <- here$name
   # Random intercepts and slopes vary only if the model says so (MOD-4)
-  default <- as.numeric(here$level == l & here$type == "variable")
+  # Binary and count variables have no residual at their own level
+  no_residual <- v[here$level == l & v %in% discrete]
+  default <- as.numeric(here$level == l & here$type == "variable" & !v %in% discrete)
   s <- diag(default, length(v))
   dimnames(s) <- list(v, v)
 
@@ -207,6 +229,11 @@ residual_cov <- function(l, terms, variables, levels) {
   given$rhs <- vapply(given$vars, `[`, "", 1)
   same <- given$lhs == given$rhs
   own <- given[same, ]
+  wrong <- given[(given$lhs %in% no_residual | given$rhs %in% no_residual) & (given$value != 0 | given$cor), ]
+  if (nrow(wrong)) {
+    stop_model("`", intersect(c(wrong$lhs[1], wrong$rhs[1]), no_residual)[1], "` is a binary or count variable, ",
+               "so it has no residual at the ", levels[l], " level. Remove `", wrong$lhs[1], " ~~ ", wrong$rhs[1], "` there.")
+  }
   if (any(own$cor)) {
     stop_model("cor() needs two different variables: `", own$lhs[own$cor][1], " ~~ ", own$lhs[own$cor][1], "`.")
   }
@@ -236,7 +263,7 @@ residual_cov <- function(l, terms, variables, levels) {
     stop_model("The correlations at the ", levels[l], " level are not possible together ",
                "(the matrix is not positive semidefinite).")
   }
-  unset <- !v %in% own$lhs
+  unset <- !v %in% c(own$lhs, no_residual)
   attr(s, "assumed") <- data.frame(level = rep(levels[l], sum(unset)), name = v[unset], value = default[unset])
   s
 }
@@ -246,7 +273,7 @@ residual_cov <- function(l, terms, variables, levels) {
 # Follows each quantity to what it is computed from, as the simulation will.
 # A quantity is the value of a variable or slope at a level, or the true mean
 # at a level of a variable that belongs to a lower level.
-check_loops <- function(terms, variables, levels) {
+check_loops <- function(terms, variables, levels, discrete = character()) {
   top <- length(levels)
   home <- stats::setNames(variables$level, variables$name)
   is_size <- stats::setNames(variables$type == "size", variables$name)
@@ -255,6 +282,7 @@ check_loops <- function(terms, variables, levels) {
 
   visit <- function(name, l, kind, trail) {
     if (l > top || is_size[[name]]) return(invisible())
+    if (kind == "mean" && name %in% discrete) stop_discrete_mean(name, levels[l])
     key <- paste(kind, l, name)
     if (key %in% names(trail)) {
       loop <- c(trail[match(key, names(trail)):length(trail)], name)
@@ -297,6 +325,10 @@ stop_supplied_mean <- function(name, level) {
   stop_model("The model needs the true ", level, " mean of `", name, "`, which is not known because its values are supplied.")
 }
 
+stop_discrete_mean <- function(name, level) {
+  stop_model("The model needs the true ", level, " mean of `", name, "`, which is not supported yet for binary and count variables.")
+}
+
 stop_mean <- function(name, level, term, is_size) {
   x <- term$vars
   stop_model(
@@ -325,7 +357,7 @@ print.ml_model <- function(x, ...) {
     }
     eq <- x$terms[x$terms$level == l, ]
     for (y in unique(eq$outcome)) {
-      cat("  ", format_equation(eq[eq$outcome == y, ], y), "\n", sep = "")
+      cat("  ", format_equation(eq[eq$outcome == y, ], family_label(y, x)), "\n", sep = "")
     }
     s <- x$cov[[l]]
     vary <- diag(s) > 0
