@@ -1,6 +1,6 @@
 Package: simlevels
 Title: Simulate Multilevel Data from Path Models
-Version: 0.2.0
+Version: 0.2.0.9000
 Authors@R: 
     person("W. Joel", "Schneider", , "w.joel.schneider@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-8393-5316"))
