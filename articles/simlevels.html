@@ -837,13 +837,36 @@ u_{j}^{\text{Dropout}} &amp;\sim N(0, 1) \\
 </ul>
 <p>If the effects and variances that you choose already add up to more than 1, an error says so.</p>
 <p>The effects are in units of <em>total</em> standard deviations. Here, if a student’s vocabulary is 1 standard deviation higher, we expect the student’s reading to be .4 standard deviations higher, where both standard deviations are those of all students, not of students within a class. Software that standardizes each level separately, such as Mplus, gives different values.</p>
-<p>The equations of standardized variables cannot have intercepts, random slopes, products, or cluster sizes yet. Binary and count variables keep their own scale, such as the log odds, and their equations can have anything. They cannot predict standardized variables yet.</p>
-</section><section class="section level2"><h2 id="many-data-sets">Many data sets<a class="anchor" aria-label="anchor" href="#many-data-sets"></a>
+<section class="level2"><h3 id="random-slopes">Random slopes<a class="anchor" aria-label="anchor" href="#random-slopes"></a>
+</h3>
+<p>Random slopes keep the means and variances that you give them. Here, the effect of vocabulary is .3 on average, with a standard deviation of .1 (a variance of .01) among classes with equally conscientious teachers. It is smaller in classes with more conscientious teachers, who also have students with larger vocabularies:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">m_slopes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
+<span><span class="st">level: student</span></span>
+<span><span class="st">  Reading ~ rv("s_vocab")*Vocab</span></span>
+<span><span class="st">level: class</span></span>
+<span><span class="st">  Reading ~ .2*Consc</span></span>
+<span><span class="st">  s_vocab ~ .3*1 + -.1*Consc</span></span>
+<span><span class="st">  s_vocab ~~ .01*s_vocab</span></span>
+<span><span class="st">  Vocab   ~ .4*Consc</span></span>
+<span><span class="st">  Vocab   ~~ .1*Vocab</span></span>
+<span><span class="st">  Reading ~~ .1*Reading</span></span>
+<span><span class="st">'</span>, standardized <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Residual variances that give every variable a total variance of 1:</span></span>
+<span><span class="co">#&gt;   at the student level: Reading = 0.7, Vocab = 0.74</span></span>
+<span><span class="co">#&gt;   at the class level: Consc = 1</span></span>
+<span><span class="co">#&gt; Intercepts that give them a mean of 0:</span></span>
+<span><span class="co">#&gt;   at the class level: Reading = 0.04</span></span></code></pre></div>
+</div>
+<p>This time, reading has an intercept. Large vocabularies are most common in the classes where they matter least, which would make the mean of reading -0.04 instead of 0. The intercept makes up for that. If <code>Consc</code> did not affect both the slope and <code>Vocab</code>, the intercept would be 0.</p>
+<p>Binary and count variables are not standardized. Their equations are about their own scale, such as the log odds. For now, they cannot predict standardized variables, and neither can cluster sizes.</p>
+</section></section><section class="section level2"><h2 id="many-data-sets">Many data sets<a class="anchor" aria-label="anchor" href="#many-data-sets"></a>
 </h2>
 <p>For a simulation study, use <code>reps</code>. All the data sets are in one tibble, and the <code>rep</code> column tells them apart. IDs start over in each data set, so fit the model to one <code>rep</code> at a time.</p>
 <p>How well are the effects in the first model estimated with only 30 classes of 10 students? One hundred data sets are enough to show how to find out. A real study would need more.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">many</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_multilevel.html">sim_multilevel</a></span><span class="op">(</span></span>
 <span>  <span class="va">m</span>,</span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="fl">30</span>, student <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
@@ -874,7 +897,7 @@ u_{j}^{\text{Dropout}} &amp;\sim N(0, 1) \\
 </h2>
 <p>A student-level variable can also be a predictor at the class level. There, it is the <em>true mean</em> of the class: the mean that the class would have if it had infinitely many students.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ml_model.html">ml_model</a></span><span class="op">(</span><span class="st">'</span></span>
 <span><span class="st">level: student</span></span>
 <span><span class="st">  Reading ~ 2*Vocab</span></span>

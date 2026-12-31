@@ -110,20 +110,25 @@ of 0 and a total variance of 1, over the units of the level where it belongs.
 For example, the scores of students vary within and between classes, and the
 two variances add up to 1. Then</p><ul><li><p>The residual variance of each variable at the level where it belongs is
 solved for, so it cannot be specified. A message lists these variances.</p></li>
+<li><p>Intercepts are solved for, too. They are 0 in most models. Powers and some
+cross-level interactions would give an outcome a mean that is not 0, so it
+gets an intercept that makes up for it.</p></li>
 <li><p>Variances at higher levels can be specified, and are 0 if they are not.
 For a variable without predictors, the variance at the class level is the
 proportion of its variance that is between classes.</p></li>
 <li><p>Effects are in units of the <em>total</em> standard deviations of the variables.
 Software that standardizes each level separately, such as Mplus, gives
 different values.</p></li>
+<li><p>The means and variances of random slopes are not changed. A slope with a
+mean of .3 and a variance of .04 has an <em>SD</em> of .2, in the same units as
+other effects.</p></li>
 <li><p>It is an error if a variable's predictors and its variances at higher
 levels already give it a variance of more than 1.</p></li>
-</ul><p>The equations of standardized variables cannot have intercepts, random slopes,
-products, powers, or cluster sizes yet.</p>
-<p>Binary and count variables are not standardized. Their equations are about
+</ul><p>Binary and count variables are not standardized. Their equations are about
 the log odds or the log of the mean, as always, and can have intercepts and
 random slopes. An effect on them is for a predictor that is 1 total standard
-deviation higher. They cannot predict standardized variables yet.</p>
+deviation higher. They cannot predict standardized variables or their random
+slopes yet, and neither can cluster sizes.</p>
 <p><strong>Cluster sizes</strong> can be predictors. The number of students in a class is
 <code>n_student</code>, which belongs to the class level.</p>
 <p><strong>Defaults.</strong> Means are 0. Variances are 1, except those of random

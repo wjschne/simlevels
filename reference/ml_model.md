@@ -102,6 +102,10 @@ within and between classes, and the two variances add up to 1. Then
   is solved for, so it cannot be specified. A message lists these
   variances.
 
+- Intercepts are solved for, too. They are 0 in most models. Powers and
+  some cross-level interactions would give an outcome a mean that is not
+  0, so it gets an intercept that makes up for it.
+
 - Variances at higher levels can be specified, and are 0 if they are
   not. For a variable without predictors, the variance at the class
   level is the proportion of its variance that is between classes.
@@ -110,17 +114,18 @@ within and between classes, and the two variances add up to 1. Then
   variables. Software that standardizes each level separately, such as
   Mplus, gives different values.
 
+- The means and variances of random slopes are not changed. A slope with
+  a mean of .3 and a variance of .04 has an *SD* of .2, in the same
+  units as other effects.
+
 - It is an error if a variable's predictors and its variances at higher
   levels already give it a variance of more than 1.
-
-The equations of standardized variables cannot have intercepts, random
-slopes, products, powers, or cluster sizes yet.
 
 Binary and count variables are not standardized. Their equations are
 about the log odds or the log of the mean, as always, and can have
 intercepts and random slopes. An effect on them is for a predictor that
 is 1 total standard deviation higher. They cannot predict standardized
-variables yet.
+variables or their random slopes yet, and neither can cluster sizes.
 
 **Cluster sizes** can be predictors. The number of students in a class
 is `n_student`, which belongs to the class level.

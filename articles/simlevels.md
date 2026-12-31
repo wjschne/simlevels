@@ -692,10 +692,42 @@ standard deviations are those of all students, not of students within a
 class. Software that standardizes each level separately, such as Mplus,
 gives different values.
 
-The equations of standardized variables cannot have intercepts, random
-slopes, products, or cluster sizes yet. Binary and count variables keep
-their own scale, such as the log odds, and their equations can have
-anything. They cannot predict standardized variables yet.
+### Random slopes
+
+Random slopes keep the means and variances that you give them. Here, the
+effect of vocabulary is .3 on average, with a standard deviation of .1
+(a variance of .01) among classes with equally conscientious teachers.
+It is smaller in classes with more conscientious teachers, who also have
+students with larger vocabularies:
+
+``` r
+
+m_slopes <- ml_model('
+level: student
+  Reading ~ rv("s_vocab")*Vocab
+level: class
+  Reading ~ .2*Consc
+  s_vocab ~ .3*1 + -.1*Consc
+  s_vocab ~~ .01*s_vocab
+  Vocab   ~ .4*Consc
+  Vocab   ~~ .1*Vocab
+  Reading ~~ .1*Reading
+', standardized = TRUE)
+#> Residual variances that give every variable a total variance of 1:
+#>   at the student level: Reading = 0.7, Vocab = 0.74
+#>   at the class level: Consc = 1
+#> Intercepts that give them a mean of 0:
+#>   at the class level: Reading = 0.04
+```
+
+This time, reading has an intercept. Large vocabularies are most common
+in the classes where they matter least, which would make the mean of
+reading -0.04 instead of 0. The intercept makes up for that. If `Consc`
+did not affect both the slope and `Vocab`, the intercept would be 0.
+
+Binary and count variables are not standardized. Their equations are
+about their own scale, such as the log odds. For now, they cannot
+predict standardized variables, and neither can cluster sizes.
 
 ## Many data sets
 
